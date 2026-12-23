@@ -1,9 +1,9 @@
-// The shared tables of the domino page. The code itself is pinned to one commit of the public repository.
-import "https://raw.githubusercontent.com/Levani44/domino/8879ba3e34aca91718b9f811bb40743964baa438/engine.js";
-import "https://raw.githubusercontent.com/Levani44/domino/8879ba3e34aca91718b9f811bb40743964baa438/bot.js";
-import "https://raw.githubusercontent.com/Levani44/domino/8879ba3e34aca91718b9f811bb40743964baa438/room.js";
-import "https://raw.githubusercontent.com/Levani44/domino/8879ba3e34aca91718b9f811bb40743964baa438/people.js";
-import "https://raw.githubusercontent.com/Levani44/domino/8879ba3e34aca91718b9f811bb40743964baa438/server.js";
+// The server behind the shared tables. What is deployed is one line that imports this file at a fixed commit, see index.ts.
+import "../../../engine.js";
+import "../../../bot.js";
+import "../../../room.js";
+import "../../../people.js";
+import "../../../server.js";
 
 const url = Deno.env.get("SUPABASE_URL") + "/rest/v1/";
 const keys = Deno.env.get("SUPABASE_SECRET_KEYS");
