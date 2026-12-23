@@ -1,6 +1,7 @@
 /* One big abacus for both teams. A move is counted the way a hand does it: beads slide along one wire at a time,
    and a full count on a wire goes back while one bead is added on the next. The number of a team always equals what its wires show.
-   The wires stand upright. The left three are the first team's, the right three the second team's, mirrored: fives outermost, then tens, then hundreds. */
+   The wires stand upright. The left three are the first team's, the right three the second team's, mirrored: fives outermost, then tens, then hundreds.
+   Beads wait at the top and are pulled down to be counted. */
 {
 // What one bead is worth on each wire, from the middle of the abacus outwards, and how many beads there make one on the wire before.
 const WORTH = [100, 10, 5], FULL = [10, 10, 2];
@@ -36,7 +37,7 @@ function steps(from, add) { // the positions between two numbers when points are
 }
 function draw(t, d) {
   at[t] = d;
-  wires[t].forEach((w, i) => [...w.children].forEach((b, k) => { b.style.top = k < d[i] ? `calc(${k} * var(--bead))` : `calc(100% - ${BEADS - k} * var(--bead))`; }));
+  wires[t].forEach((w, i) => [...w.children].forEach((b, k) => { b.style.top = k < d[i] ? `calc(100% - ${k + 1} * var(--bead))` : `calc(${BEADS - 1 - k} * var(--bead))`; }));
   out[t].textContent = queue[t].length ? worth(d) : want[t];
 }
 function run(t) {
