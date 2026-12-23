@@ -7,6 +7,8 @@
   const fail = m => { throw Object.assign(Error(m), { user: true }); };
   const copy = x => JSON.parse(JSON.stringify(x));
 
+  // The rules a table may choose; the rest, such as 355 itself, is fixed, because results go to the standings.
+  const OPEN_RULES = ['fiveRule', 'redealPartnerCounts', 'redealKeepsPoints', 'redealSameStarter', 'blockedExtraHand', 'win35Double', 'falsePassPenalty'];
   const create = (code, hash) => ({ code, host: hash, seats: [null, null, null, null], rules: {}, claim: false, g: null, ev: [], n: 0 });
   // A new game: who sat down for it is fixed here, so leaving halfway does not dodge a loss.
   const begin = (r, rules, rng) => { r.g = D.newGame(rules, rng); r.gid = crypto.randomUUID(); r.roster = r.seats.map(s => s && !s.bot && s.pid || null); r.counted = false; };
@@ -38,7 +40,7 @@
       case 'rule': {
         hostOnly();
         if (q.id === 'claim') { r.claim = !!q.v; break; }
-        if (!Object.hasOwn(D.DEFAULTS, q.id) || typeof q.v !== typeof D.DEFAULTS[q.id]) fail('ასეთი წესი არ არის.');
+        if (!OPEN_RULES.includes(q.id) || typeof q.v !== typeof D.DEFAULTS[q.id]) fail('ასეთი წესი არ არის.');
         r.rules[q.id] = q.v; if (g) g.rules[q.id] = q.v; break;
       }
       case 'play': {
