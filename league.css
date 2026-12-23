@@ -9,5 +9,7 @@ dialog .league button[data-who]:not(.hot):not(.on){background:none;color:inherit
 #lErr,#pErr{color:#b3200f;font-weight:600}
 .got{padding:0 0 12px}
 .line{display:flex;gap:8px;align-items:center;margin:6px 0}.line input{flex:1}.line button{flex:none}
-#pList{margin-top:14px}#pList h3{margin:0 0 4px;font-size:17px}
-#pList .game{flex-wrap:wrap}#pList .game span{flex:1 1 100%}
+#bAdmin{display:none}.owner #bAdmin{display:flex}
+#dAdmin{width:min(760px,calc(100vw - 24px));height:min(820px,calc(100% - 24px))}
+#aTabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;clear:both}#aTabs button{font-size:15px;padding:6px 12px}
+#aBody .game{flex-wrap:wrap}#aBody .game span{flex:1 1 280px}#aBody .game small{opacity:.75}#aBody select{margin-bottom:8px}#aErr{color:#b3200f;font-weight:600}#aErr:empty{margin:0}

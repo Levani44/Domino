@@ -318,6 +318,7 @@ const ro = new ResizeObserver(() => drawBoard(!S.g.hand.over && !S.g.hand.pendin
 seen = S.g.hand.placed.length; render(); tick();
 /* What net.js needs: put a shared table on the screen. ev = what has happened since the last picture. */
 window.App = {
+  rules: RULES.filter(Array.isArray).map(([text, o]) => ({ text, ...o })), defaults: D.DEFAULTS,
   table(n, g, ev, claim) {
     const fresh = !net || !S.g || g.handNo !== S.g.handNo || g.hand.placed.length < S.g.hand.placed.length;
     net = n; S.g = g; S.claim = claim; S.open = false; clearTimeout(timer); document.body.classList.add('net'); if (fresh) { seen = -1; $('pop').innerHTML = ''; }

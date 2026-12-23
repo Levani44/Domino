@@ -1,8 +1,8 @@
 // The server's storage, in memory, for trying things out without Supabase. Same behaviour as supabase/functions/domino/index.ts.
 module.exports = () => {
   const rooms = new Map(), log = [], players = [], devices = new Map(), links = new Map(), seasons = [{ n: 1, started_at: new Date().toISOString() }], games = [], cp = x => JSON.parse(JSON.stringify(x));
-  let id = 0;
-  return { rooms, logs: log, links, allGames: games,
+  let id = 0; const settings = new Map();
+  return { tables: rooms, logs: log, links, allGames: games,
     get: async c => { const r = rooms.get(c); return r ? { v: r.v, at: r.at, state: JSON.parse(r.s) } : null; },
     put: async (c, v, s) => { const r = rooms.get(c); if (!r || r.v !== v) return false; rooms.set(c, { v: v + 1, at: Date.now(), s: JSON.stringify(s) }); return true; },
     add: async (c, s) => { if (rooms.has(c)) return false; rooms.set(c, { v: 1, at: Date.now(), s: JSON.stringify(s) }); return true; },
@@ -18,6 +18,9 @@ module.exports = () => {
     addLink: async l => { links.set(l.hash, l); }, peekLink: async h => { const l = links.get(h); return l && l.expires_at > new Date().toISOString() ? l : null; },
     takeLink: async h => { const l = links.get(h); links.delete(h); return l || null; },
     players: async () => cp(players), seasons: async () => cp(seasons), addSeason: async n => { if (seasons.some(s => s.n === n)) return false; seasons.push({ n, started_at: new Date().toISOString() }); return true; },
+    rooms: async () => [...rooms].map(([code, r]) => { const s = JSON.parse(r.s); return { code, updated_at: new Date(r.at).toISOString(), seats: s.seats, scores: s.g && s.g.scores, hand: s.g && s.g.handNo }; }).reverse(), delRoom: async c => { rooms.delete(c); },
+    flags: async () => log.filter(l => l.kind === 'flag').map((l, i) => ({ id: i, created_at: new Date().toISOString(), code: l.code || null, note: l.data.note, what: l.data.what, kind2: l.data.kind, expected: l.data.expected, names: l.data.names, by: l.data.by })).reverse(),
+    setting: async k => cp(settings.get(k) || null), saveSetting: async (k, v) => { settings.set(k, cp(v)); },
     addGame: async g => { if (!games.some(x => x.id === g.id)) games.push({ ...cp(g), hidden: false, season: seasons[seasons.length - 1].n, ended_at: new Date().toISOString() }); },
-    games: async n => cp(games.filter(g => g.season === n)), recent: async () => cp(games.slice(-20).reverse()), hideGame: async (i, v) => { const g = games.find(x => x.id === i); if (g) g.hidden = v; } };
+    games: async n => cp(games.filter(g => g.season === n)), recent: async () => cp(games.slice(-50).reverse()), hideGame: async (i, v) => { const g = games.find(x => x.id === i); if (g) g.hidden = v; } };
 };

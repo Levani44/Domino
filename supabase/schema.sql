@@ -39,3 +39,9 @@ grant select, insert, update, delete on public.domino_players, public.domino_dev
 -- False = a name the owner has entered that no phone uses yet.
 alter table public.domino_players add column if not exists claimed boolean not null default false;
 update public.domino_players p set claimed = true where exists (select 1 from public.domino_devices d where d.player = p.id);
+
+-- What the owner has chosen, for example the rules of new tables.
+create table if not exists public.domino_settings (key text primary key, value jsonb not null);
+alter table public.domino_settings enable row level security;
+revoke all on public.domino_settings from anon, authenticated;
+grant select, insert, update, delete on public.domino_settings to service_role;
