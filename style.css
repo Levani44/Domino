@@ -82,6 +82,9 @@ footer>*{position:relative}
 @keyframes ring{0%{opacity:.95;transform:scale(.6)}100%{opacity:0;transform:scale(2.3)}}@keyframes gone{to{opacity:0}}
 .shake{animation:shake .3s .2s 2}@keyframes shake{25%{transform:translateY(2px)}60%{transform:translateY(-1.500px)}}
 
+.got-pts{position:absolute;transform:translate(-50%,-50%);font-size:34px;font-weight:800;line-height:1;padding:7px 16px 9px;border-radius:14px;background:var(--t0);color:var(--ink);box-shadow:0 4px 0 #0006;animation:got 1.5s both}.got-pts.t1{background:var(--t1)}
+@keyframes got{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}12%{transform:translate(-50%,-50%) scale(1.12)}20%,82%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(-50%,-50%)}}
+
 /* end of a hand */
 #over{position:absolute;inset:0;display:grid;place-items:center;overflow:auto;padding:8px;background:#062a2f99;box-shadow:0 0 0 2000px #062a2f99;animation:show .3s .9s both}#over[hidden]{display:none}@keyframes show{from{opacity:0;visibility:hidden}}
 .card{background:var(--ivory);color:var(--ink);border-radius:22px;padding:18px 20px;width:min(460px,100%);box-shadow:0 14px 34px #0006}
@@ -139,8 +142,8 @@ dialog button:not(.hot,.on){background:#ece2c9;color:var(--ink)}dialog button.on
  .seat{flex-wrap:nowrap;margin-top:4px;padding:3px 7px}.seat .nm{flex:1}.seat .ts{flex:none;height:22px}.seat .ts svg{width:11px;height:22px;flex:none}
  footer{grid-template-columns:auto auto minmax(0,1fr) auto;padding:6px 10px calc(6px + env(safe-area-inset-bottom))}#hand{grid-column:1/2;gap:4px;justify-content:flex-start}#hand,#hand button{height:66px}#hand button{width:33px;flex-basis:33px}
  #msg,#msg.go{font-size:14px}#msg.wide{grid-column:2/-1;font-size:13px}.net #msg:not(.wide,.say){grid-column:2/4}#bPass{min-width:74px}
- #pop{top:4%;font-size:48px}.done footer{display:none}
+ #pop{top:4%;font-size:48px}.got-pts{font-size:20px;padding:3px 12px 5px;border-radius:10px}.done footer{display:none}
  #msg.say{grid-template-columns:repeat(8,1fr)}
 }
-@media(prefers-reduced-motion:reduce){*,*::before{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}#pop span,.knock,.knock i{animation:none!important}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}#pop span,.knock,.knock i,.got-pts{animation:none!important}}
 @media(min-width:1000px) and (min-height:561px) and (max-height:760px){:root{--bead:12px;--len:176px}}

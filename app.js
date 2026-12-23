@@ -163,17 +163,20 @@ function overlay() {
   show(`<div class="card"><h2>${head}</h2><p>${why} ${pts}</p>${end}${[0, 1, 2, 3].map(s => `<div class="row"><b>${name(s)}</b>${h.hands[s].map(t => tileSVG(t)).join('') || 'მორჩა'}<span>${o.left[s] || ''}</span></div>`).join('')}
   <button class="go" data-next="1"${wait}>${g.over ? 'ახალი თამაში' : 'შემდეგი ხელი, სტავკა: ' + name(o.next)}</button></div>`);
 }
-function pop(text, warn) { $('pop').innerHTML = `<span class="${warn ? 'warn' : ''}">${esc(text)}</span>`; }
+let popOff = 0;
+function pop(text, warn) { // taken away by a clock, not by its animation: a phone may have animations switched off
+  $('pop').innerHTML = `<span class="${warn ? 'warn' : ''}">${esc(text)}</span>`; clearTimeout(popOff); popOff = setTimeout(() => { $('pop').innerHTML = ''; }, warn ? 3400 : 1700);
+}
 
 /* ---------- play ---------- */
 function snap() { if (net) return; undo.push(JSON.stringify({ g: S.g, handId: S.handId })); if (undo.length > 60) undo.shift(); }
 function after(ev) {
   sel = null; showBad = false; note = null;
-  let knocks = 0; const at = ev.filter(e => e.type === 'pass').map(e => place(e.seat)); // before the picture changes
+  const scored = []; let knocks = 0; const at = ev.filter(e => e.type === 'pass').map(e => place(e.seat)); // before the picture changes
   for (const e of ev) {
     if (e.type === 'pass') { const el = at[knocks]; setTimeout(() => { Fx.knock(el, 'პასი'); sfx.knock(); }, 750 * knocks++); }
     if (e.type === 'place') sfx.click();
-    if (e.type === 'score') { pop('+' + e.pts); sfx.score(); }
+    if (e.type === 'score') { const el = place(e.seat); scored.push(() => Fx.points(el === $('hand') ? $('msg') : el, '+' + e.pts, e.team)); sfx.score(); }
     if (e.type === 'missed') { setTimeout(() => pop(`${name(e.seat)}: ${e.pts} ქულა დაგეკარგა!`, true), e.pts ? 60 : 0); sfx.warn(); }
     if (e.type === 'overclaim') { setTimeout(() => pop(`${e.said} არ არის! სწორია ${e.pts}.`, true), 60); sfx.warn(); }
     if (e.type === 'falsePass') { pop(`შესაფერისი ქვა გაქვს!${e.penalty ? ' −' + e.penalty : ''}`, true); sfx.warn(); }
@@ -181,7 +184,7 @@ function after(ev) {
     if (e.type === 'gameEnd') (e.double ? sfx.mock : sfx.win)();
     if (!net && (e.type === 'handEnd' || e.type === 'redeal' || (e.type === 'gameEnd' && S.g.hand.over && S.g.hand.over.kind === 'win35'))) saveHand();
   }
-  render(); tick();
+  render(); tick(); scored.forEach(f => f());
 }
 function tick() {
   clearTimeout(timer); if (net) return; const h = S.g.hand; if (h.over || h.pending || human(h.turn)) return;
