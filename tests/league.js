@@ -49,6 +49,16 @@ const settled = t => Promise.all([0, 1, 2, 3].map(() => ask(t.host, { a: 'wait',
   const k = (await ok(1, { a: 'link' })).key, r2 = await ok(11, { a: 'redeem', key: k }); A.equal(r2.me.id, m1.id); A.equal(r2.me.admin, true); await no(12, { a: 'redeem', key: k });
   const t6 = await table({ 0: 1, 1: 2, 2: 3, 3: 4 }), v = await ok(11, { a: 'wait', code: t6.c, v: -1 }); A.equal(v.me, -1); A.equal(v.seats[0].mine, true); A(v.g.hand.hands.every(h => h.every(x => x === null)));
   await no(11, { a: 'join', code: t6.c, seat: 1, name: 'კაცი 1' }); A.equal((await ok(11, { a: 'join', code: t6.c, seat: 0, name: 'კაცი 1' })).me, 0); A.equal((await ok(1, { a: 'wait', code: t6.c, v: -1 })).me, -1);
+  // the owner's list of names: only the owner changes it, others pick, a name goes to one phone
+  for (const q of [{ a: 'add', name: 'x' }, { a: 'edit', id: 1, name: 'x' }, { a: 'unlink', id: 2 }, { a: 'drop', id: 2 }]) { await no(2, q); await no(30, q); }
+  for (const n of ['ნუგზარი', 'ბადრი', 'გელა']) await ok(1, { a: 'add', name: n }); await no(1, { a: 'add', name: 'ბადრი ' }); await no(1, { a: 'add', name: '' });
+  const fr = async i => (await ok(i, { a: 'me' })).free, idOf = async n => (await fr(30)).find(p => p.name === n).id; A.deepEqual((await fr(30)).map(p => p.name), ['ნუგზარი', 'ბადრი', 'გელა']);
+  const nid = await idOf('ნუგზარი'), got = await Promise.all([31, 32, 33].map(i => ask(i, { a: 'pick', id: nid }))); A.equal(got.filter(r => r.me).length, 1);
+  await ok(1, { a: 'edit', id: await idOf('ბადრი'), name: 'ბადრიკო' }); await no(1, { a: 'edit', id: await idOf('ბადრიკო'), name: 'გელა' }); A.equal((await ok(34, { a: 'name', name: 'ბადრიკო' })).me.name, 'ბადრიკო');
+  A.equal((await ok(34, { a: 'pick', id: await idOf('გელა') })).me.name, 'გელა'); A.deepEqual(await fr(30), [], 'a name without results disappears with its only phone');
+  await no(30, { a: 'pick', id: m1.id }); await no(1, { a: 'unlink', id: m1.id }); await no(1, { a: 'drop', id: m1.id });
+  const two2 = (await ok(2, { a: 'me' })).me.id; await no(1, { a: 'drop', id: two2 }); await ok(1, { a: 'unlink', id: two2 }); A.equal((await ok(2, { a: 'me' })).me, null); A.equal((await ok(35, { a: 'pick', id: two2 })).me.name, 'კაცი 2');
+  await ok(1, { a: 'drop', id: nid }); await ok(1, { a: 'unlink', id: two2 }); await ok(2, { a: 'pick', id: two2 });
   // the owner's own name can't be handed out by a link made from another account
   await no(3, { a: 'link', id: m1.id });
   // storage down for a moment: the result is not lost

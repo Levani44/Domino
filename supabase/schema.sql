@@ -35,3 +35,7 @@ alter table public.domino_seasons enable row level security;
 alter table public.domino_games enable row level security;
 revoke all on public.domino_players, public.domino_devices, public.domino_links, public.domino_seasons, public.domino_games from anon, authenticated;
 grant select, insert, update, delete on public.domino_players, public.domino_devices, public.domino_links, public.domino_seasons, public.domino_games to service_role;
+
+-- False = a name the owner has entered that no phone uses yet.
+alter table public.domino_players add column if not exists claimed boolean not null default false;
+update public.domino_players p set claimed = true where exists (select 1 from public.domino_devices d where d.player = p.id);

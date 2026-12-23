@@ -8,3 +8,5 @@ dialog .league button[data-who]:not(.hot):not(.on){background:none;color:inherit
 #lAdmin h3{margin:18px 0 6px;font-size:17px}
 #lErr,#pErr{color:#b3200f;font-weight:600}
 .got{padding:0 0 12px}
+.line{display:flex;gap:8px;align-items:center;margin:6px 0}.line input{flex:1}.line button{flex:none}
+#pList{margin-top:14px}#pList h3{margin:0 0 4px;font-size:17px}
