@@ -4,7 +4,7 @@ Four-player domino with Georgian house rules, on four phones or alone against th
 
 - `engine.js` rules only, `bot.js` the computer player, `layout.js` where tiles lie, `app.js` the screen
 - `room.js`, `server.js` a shared table; run by `supabase/functions/domino`. Other players' tiles never leave the server.
-- `abacus.js` the moving abacus (which wire counts what is set at its top, `WIRES`), `fx.js` the knock on a pass and the turn cue
+- `abacus.js` the moving abacus (what a bead on each wire is worth is set at its top, `WORTH` and `FULL`), `fx.js` the knock on a pass and the turn cue
 - `net.js` the phone's side of a shared table, `config.js` the server address
 - `people.js` names, standings, archive (server); `league.js`, `league.css` their screens. Only the owner can reset; the server checks it.
 - Put main on the site: `tools/publish.sh`. The server is separate, see `supabase/functions/domino/index.ts`.
