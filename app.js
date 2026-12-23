@@ -75,7 +75,7 @@ function lastAct(s) {
 function render() {
   const g = S.g, h = g.hand, dock = dockSeat(), mine = !h.over && !h.pending && human(h.turn) && !(net && net.busy);
   for (const t of [0, 1]) {
-    const sc = $('sc' + t); sc.firstElementChild.textContent = teamName(t).replace(' და ', ' და\n'); Abacus.set(t, g.scores[t]);
+    const sc = $('sc' + t); sc.firstElementChild.textContent = teamName(t).replace(/ და (?=\D)/, ' და\n'); Abacus.set(t, g.scores[t]);
   }
   $('where').innerHTML = `<b>ხელი ${g.handNo + (h.over && h.over.kind === 'redeal' ? 1 : 0)}</b><span>${g.rules.target}-მდე</span>`;
   $('mSolo').className = S.mode === 'solo' ? 'on' : ''; $('mAll').className = S.mode === 'all' ? 'on' : '';
