@@ -1,6 +1,6 @@
 const D=require('../engine.js'),B=require('../bot.js'),fs=require('fs'),A=require('assert');
 const can=(g,s)=>D.legal(g,s).some(m=>{const h=JSON.parse(JSON.stringify(g.hand));D.put(h,s,m.t,m.end);const q=D.endsSum(h);return q&&q%5===0&&h.placed.length>1});
-let a=0,b=0;for(const l of fs.readFileSync((process.argv[2]||""),'utf8').split('\n')){let j;try{j=JSON.parse(l)}catch{continue}if(!j.data)continue;const r=JSON.parse(j.data.replay),g=D.newGame({});g.nextStarter=r.must66?null:r.starter;D.startHand(g,null,r.deal);
+let a=0,b=0;for(const l of (process.argv[2]?fs.readFileSync(process.argv[2],'utf8'):'').split('\n')){let j;try{j=JSON.parse(l)}catch{continue}if(!j.data)continue;const r=JSON.parse(j.data.replay),g=D.newGame({});g.nextStarter=r.must66?null:r.starter;D.startHand(g,null,r.deal);
  for(const x of r.log){if(!x.t){try{D.pass(g,x.s)}catch{}continue}if(g.hand.placed.length){b++;a+=can(g,x.s)}try{D.play(g,x.s,x.t,x.at,{force:true})}catch{break}}}
 let c=0,d=0;for(let k=0;k<1500;k++){const g=D.newGame({});g.nextStarter=k%4;D.startHand(g);const h=g.hand;while(!h.over){const s=h.turn;if(h.placed.length){d++;c+=can(g,s)}const m=D.simpleMove(g,s);m?D.play(g,s,m.t,m.end):D.pass(g,s)}}
 console.log('turns with a scoring tile: saved',(a/b).toFixed(3),b,'fresh deals',(c/d).toFixed(3),d);
