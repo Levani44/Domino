@@ -10,6 +10,13 @@ function knock(el, text) {
   k.innerHTML = '<i></i><i></i><svg><use href="#i-knock"/></svg><b></b>'; k.lastChild.textContent = text; layer.append(k); setTimeout(() => k.remove(), 1500);
   if (calm.matches) return; const t = document.getElementById('table'); t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake');
 }
+// Points just written, beside the player who made them and never over the tiles on the table.
+function points(el, text, team) {
+  if (!el || document.hidden) return; const p = document.createElement('div');
+  let r = el.getBoundingClientRect(); if (!r.width) r = document.getElementById('sc' + team).getBoundingClientRect(); // the last tile of a hand: the player's row is already gone
+  layer.querySelectorAll('.got-pts').forEach(x => x.remove());
+  p.className = 'got-pts t' + team; p.textContent = text; p.style.left = r.left + r.width / 2 + 'px'; p.style.top = r.top + r.height / 2 + 'px'; layer.append(p); setTimeout(() => p.remove(), 1500);
+}
 const TITLE = document.title;
 let was = null;
 // Called on every picture. `key` names the turn, null when it is not this player's. Returns true once for each new turn.
@@ -20,5 +27,5 @@ function turn(key, loud) {
   if (fresh && loud && navigator.vibrate) { try { navigator.vibrate([60, 60, 60]); } catch (e) {} }
   return fresh;
 }
-window.Fx = { knock, turn };
+window.Fx = { knock, points, turn };
 }
