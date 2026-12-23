@@ -13,7 +13,7 @@ const keep = () => { if (net) return; try { localStorage.setItem(KEY, JSON.strin
 const openAll = () => !net && (S.open || S.mode === 'all'); // practice only: at a shared table nobody's tiles are ever shown
 const human = s => net ? s === net.me : S.mode === 'all' || s === 0;
 const name = s => net ? net.names[s] || 'ცარიელი' : S.mode === 'all' ? 'მოთამაშე ' + (s + 1) : ['შენ', 'მარცხენა', 'მეწყვილე', 'მარჯვენა'][s];
-const teamName = t => net ? name(t) + ' და ' + name(t + 2) : S.mode === 'all' ? ['1 და 3', '2 და 4'][t] : ['შენ და მეწყვილე', 'მოწინააღმდეგე'][t];
+const teamName = t => net ? name(t) + ' და ' + name(t + 2) : S.mode === 'all' ? ['1 და 3', '2 და 4'][t] : ['შენ და მეწყვილე', 'მეტოქეები'][t];
 const T = t => t[0] + ':' + t[1];
 const WHY = {
   open66: () => 'პირველ ხელს 6:6 იწყებს.',
@@ -75,7 +75,7 @@ function lastAct(s) {
 function render() {
   const g = S.g, h = g.hand, dock = dockSeat(), mine = !h.over && !h.pending && human(h.turn) && !(net && net.busy);
   for (const t of [0, 1]) {
-    const sc = $('sc' + t); sc.firstElementChild.textContent = teamName(t); Abacus.set(t, g.scores[t]);
+    const sc = $('sc' + t); sc.firstElementChild.textContent = teamName(t).replace(' და ', ' და\n'); Abacus.set(t, g.scores[t]);
   }
   $('where').innerHTML = `<b>ხელი ${g.handNo + (h.over && h.over.kind === 'redeal' ? 1 : 0)}</b><span>${g.rules.target}-მდე</span>`;
   $('mSolo').className = S.mode === 'solo' ? 'on' : ''; $('mAll').className = S.mode === 'all' ? 'on' : '';
