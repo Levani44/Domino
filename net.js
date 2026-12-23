@@ -13,7 +13,7 @@ async function call(q, signal) {
 }
 App.store({ doc: path => ({ set: async data => { const r = await call({ a: 'log', col: path.split('/')[0], data }); if (r.error) throw Error(r.error); } }) });
 
-window.Net = { call, name(v) { if (v) save('domino-name', v); return load('domino-name') || ''; } };
+window.Net = { call, owner(me) { document.body.classList.toggle('owner', !!(me && me.admin)); }, name(v) { if (v) save('domino-name', v); return load('domino-name') || ''; } };
 if (!$('bNet')) document.querySelector('nav').insertAdjacentHTML('afterbegin', '<button id="bNet">ოთხი ტელეფონით</button>');
 const label = t => { ($('bNet').querySelector('span') || $('bNet')).textContent = t; };
 document.body.insertAdjacentHTML('beforeend', `<dialog id="dNet"><h2 id="nHead">ოთხი ტელეფონით</h2><div id="nBody"></div><p id="nErr" class="small" role="alert"></p></dialog>`);
@@ -41,7 +41,7 @@ function lobby() {
   <div class="acts"><button data-n="quit">გასვლა</button>${s.host ? `<button class="hot" data-n="start"${full ? '' : ' disabled'}>დაწყება</button>` : ''}</div>`;
   if (focus) { const e = $('nName'); e.focus(); e.setSelectionRange(e.value.length, e.value.length); }
 }
-const paint = ev => App.table({ me: last.me, host: last.host, busy, names: last.seats.map(x => x ? x.name : 'ცარიელი'), send }, last.g, ev, last.claim);
+const paint = ev => App.table({ me: last.me, host: last.host && !last.locked, busy, names: last.seats.map(x => x ? x.name : 'ცარიელი'), send }, last.g, ev, last.claim);
 function show(s) {
   const seen = last ? last.n : null; last = s; bad = 0; err('');
   if (!s.g) { lobby(); if (!box.open) box.showModal(); return; }
@@ -76,7 +76,7 @@ async function listen() {
   }
 }
 function enter(c) { code = c; last = null; try { history.replaceState(null, '', '#' + c); } catch (e) {} $('nHead').textContent = 'მაგიდა ' + c; $('nBody').innerHTML = '<p>ვუკავშირდები…</p>'; if (!box.open) box.showModal(); listen();
-  call({ a: 'me' }).then(r => { known(r); if (last && !last.g) { if ($('nName') && !$('nName').value) $('nName').value = load('domino-name') || ''; lobby(); } }).catch(() => {}); }
+  call({ a: 'me' }).then(r => { known(r); window.Net.owner(r.me); if (last && !last.g) { if ($('nName') && !$('nName').value) $('nName').value = load('domino-name') || ''; lobby(); } }).catch(() => {}); }
 
 $('bNet').onclick = () => { err(''); const m = $('dMenu'); if (m && m.open) m.close(); if (last && last.g) { box.dataset.stay = '1'; seats(); } else if (last) lobby(); else start(); box.showModal(); };
 box.onclose = () => { delete box.dataset.stay; }; box.addEventListener('cancel', e => { if (last && !last.g) e.preventDefault(); });

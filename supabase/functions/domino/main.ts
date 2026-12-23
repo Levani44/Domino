@@ -67,11 +67,16 @@ const store = {
   async seasons() { return await all("domino_seasons?select=n,started_at&order=n"); },
   async addSeason(n: number) { return (await db("domino_seasons?select=n", "POST", { n })).status === 201; },
   async games(n: number) { return await all(`domino_games?season=eq.${n}&select=roster,win,hidden&order=ended_at,id`); },
-  async recent() { return (await db("domino_games?select=id,roster,win,hidden,ended_at&order=ended_at.desc&limit=20")).rows; },
+  async recent() { return (await db("domino_games?select=id,roster,win,hidden,ended_at&order=ended_at.desc&limit=50")).rows; },
   async addGame(g: Record<string, unknown>) {
     const season = (await db("domino_seasons?select=n&order=n.desc&limit=1")).rows[0].n;
     await db("domino_games", "POST", { ...g, season }, "return=minimal"); // 409 = already there
   },
+  async rooms() { return (await db("domino_rooms?select=code,updated_at,seats:state->seats,scores:state->g->scores,hand:state->g->handNo&order=updated_at.desc&limit=50")).rows; },
+  async delRoom(code: string) { await db(`domino_rooms?code=eq.${code}`, "DELETE", undefined, "return=minimal"); },
+  async flags() { return (await db("domino_log?kind=eq.flag&select=id,created_at,code,note:data->>note,what:data->>what,kind2:data->>kind,expected:data->expected,names:data->names,by:data->by&order=id.desc&limit=50")).rows; },
+  async setting(key: string) { return (await db(`domino_settings?key=eq.${key}&select=value`)).rows[0]?.value ?? null; },
+  async saveSetting(key: string, value: unknown) { await db("domino_settings", "POST", { key, value }, "return=minimal,resolution=merge-duplicates"); },
   async hideGame(id: string, hidden: boolean) { await db(`domino_games?id=eq.${id}`, "PATCH", { hidden }, "return=minimal"); },
 };
 

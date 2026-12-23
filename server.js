@@ -23,7 +23,8 @@
     if (People.ACTIONS.includes(q.a)) return People.handle(q, store, hash, sha);
     if (q.a === 'create') {
       if (!await store.tidy()) return { error: 'ახლა ძალიან ბევრი მაგიდაა გახსნილი, სცადე მოგვიანებით.' };
-      for (let i = 0; i < 5; i++) { const code = [...bytes(6)].map(b => ABC[b % 32]).join(''), r = Room.create(code, hash); if (await store.add(code, r)) return { v: 1, ...Room.view(r, hash) }; }
+      const set = await store.setting('tables');
+      for (let i = 0; i < 5; i++) { const code = [...bytes(6)].map(b => ABC[b % 32]).join(''), r = Room.create(code, hash, set || {}); if (await store.add(code, r)) return { v: 1, ...Room.view(r, hash) }; }
       return { error: 'მაგიდა ვერ გაიხსნა, სცადე თავიდან.' };
     }
     const code = String(q.code || '').toUpperCase(); if (!/^[A-Z2-9]{6}$/.test(code)) return { error: 'მაგიდის კოდი არასწორია.', gone: true };

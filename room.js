@@ -9,7 +9,9 @@
 
   // The rules a table may choose; the rest, such as 355 itself, is fixed, because results go to the standings.
   const OPEN_RULES = ['fiveRule', 'redealPartnerCounts', 'redealKeepsPoints', 'redealSameStarter', 'blockedExtraHand', 'win35Double', 'falsePassPenalty'];
-  const create = (code, hash) => ({ code, host: hash, seats: [null, null, null, null], rules: {}, claim: false, g: null, ev: [], n: 0 });
+  const ruleOk = (id, v) => id === 'claim' ? typeof v === 'boolean' : OPEN_RULES.includes(id) && (id === 'fiveRule' ? ['prefer', 'strict', 'off'].includes(v) : id === 'falsePassPenalty' ? [0, 50].includes(v) : typeof v === 'boolean');
+  // `set` = what the owner has chosen for new tables: { rules, locked }.
+  const create = (code, hash, set = {}) => ({ code, host: hash, seats: [null, null, null, null], rules: Object.fromEntries(Object.entries(set.rules || {}).filter(([k, v]) => k !== 'claim' && ruleOk(k, v))), claim: !!(set.rules && set.rules.claim), locked: !!set.locked, g: null, ev: [], n: 0 });
   // A new game: who sat down for it is fixed here, so leaving halfway does not dodge a loss.
   const begin = (r, rules) => { r.g = D.newGame(rules); r.gid = crypto.randomUUID(); r.roster = r.seats.map(s => s && !s.bot && s.pid || null); r.counted = false; };
   // The first time a game is won it goes to `results`, which the server empties into the standings.
@@ -39,8 +41,9 @@
       case 'start': hostOnly(); if (g) fail('თამაში უკვე მიდის.'); if (r.seats.some(s => !s)) fail('ოთხივე ადგილი უნდა შეივსოს.'); begin(r, r.rules); r.n++; break;
       case 'rule': {
         hostOnly();
-        if (q.id === 'claim') { r.claim = !!q.v; break; }
-        if (!OPEN_RULES.includes(q.id) || typeof q.v !== typeof D.DEFAULTS[q.id]) fail('ასეთი წესი არ არის.');
+        if (r.locked) fail('წესებს მხოლოდ ცხრილის პატრონი ცვლის.');
+        if (!ruleOk(q.id, q.v)) fail('ასეთი წესი არ არის.');
+        if (q.id === 'claim') { r.claim = q.v; break; }
         r.rules[q.id] = q.v; if (g) g.rules[q.id] = q.v; break;
       }
       case 'play': {
@@ -72,7 +75,7 @@
   }
   // The only thing that ever leaves the server: other players' tiles are blanks until the hand is over.
   function view(r, hash, since, pid) {
-    const me = seatOf(r, hash), v = { code: r.code, me, host: r.host === hash, claim: r.claim, rules: { ...D.DEFAULTS, ...r.rules }, n: r.n, seats: r.seats.map(s => s && { name: s.name, bot: !!s.bot, ...(pid && s.pid === pid && s.hash !== hash ? { mine: true } : {}) }), g: null, ev: [] };
+    const me = seatOf(r, hash), v = { code: r.code, me, host: r.host === hash, locked: !!r.locked, claim: r.claim, rules: { ...D.DEFAULTS, ...r.rules }, n: r.n, seats: r.seats.map(s => s && { name: s.name, bot: !!s.bot, ...(pid && s.pid === pid && s.hash !== hash ? { mine: true } : {}) }), g: null, ev: [] };
     if (!r.g) return v;
     const g = copy(r.g), h = g.hand, open = h.over && (h.over.kind === 'out' || h.over.kind === 'blocked');
     delete h.deal;
@@ -81,6 +84,6 @@
     v.g = g; if (since != null) v.ev = r.ev.filter(e => e.n > since);
     return v;
   }
-  const api = { create, act, view, seatOf, botTurn, botMove, clean };
+  const api = { create, act, view, seatOf, botTurn, botMove, clean, ruleOk };
   if (node) module.exports = api; else root.Room = api;
 })(globalThis);

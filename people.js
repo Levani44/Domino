@@ -1,7 +1,7 @@
 /* Who plays (one name per person, on as many devices as they like) and the standings.
    `store` adds: player(hash), addPlayer(name, key, claimed) -> player | null when the name is taken, claim(id) -> true for one caller only, unlink(id), hasGames(id), devices(id) -> how many phones, delPlayer(id), addDevice(hash, pid) -> false if known,
    moveDevice(hash, pid), rename(id, name, key) -> false when taken, setAdmin(id), addLink(row), peekLink(hash), takeLink(hash) -> row | null (one use), manyNew(),
-   players(), games(season), recent(), hideGame(id, hidden), seasons(), addSeason(n) -> false if it exists. */
+   rooms(), delRoom(code), flags(), setting(key), saveSetting(key, value), players(), games(season), recent(), hideGame(id, hidden), seasons(), addSeason(n) -> false if it exists. */
 (function (root) {
   const node = typeof module !== 'undefined' && module.exports, Room = node ? require('./room.js') : root.Room;
   const err = (error, more) => ({ error, ...more });
@@ -89,11 +89,22 @@
           games: t.n, withBots: games.filter(g => !g.hidden && g.roster.some(x => x == null)).length, vs: t.vs, mate: t.mate, players: people.filter(x => t.p[x.id]).map(x => ({ id: x.id, name: x.name, ...t.p[x.id] })) };
       }
       case 'reset': { if (!me || !me.admin) return adminOnly(); const s = await store.seasons(), last = s[s.length - 1].n; if (q.season !== last) return err('ცხრილი უკვე განულებულია.'); return await store.addSeason(last + 1) ? { ok: true } : err('ცხრილი უკვე განულებულია.'); }
-      case 'admin': { if (!me || !me.admin) return adminOnly(); const [games, people] = await Promise.all([store.recent(), store.players()]), nm = id => (people.find(x => x.id === id) || { name: 'ტვინი' }).name;
-        return { games: games.map(g => ({ id: g.id, at: g.ended_at, win: g.win, hidden: g.hidden, names: g.roster.map(nm) })), players: people.map(x => ({ id: x.id, name: x.name, admin: !!x.admin, claimed: !!x.claimed })) }; }
+      case 'admin': { // everything the owner's page shows; no tiles, tokens or table secrets in it
+        if (!me || !me.admin) return adminOnly();
+        const [games, people, rooms, flags, set, seasons] = await Promise.all([store.recent(), store.players(), store.rooms(), store.flags(), store.setting('tables'), store.seasons()]), nm = id => (people.find(x => x.id === id) || { name: 'ტვინი' }).name;
+        return { games: games.map(g => ({ id: g.id, at: g.ended_at, win: g.win, hidden: g.hidden, names: g.roster.map(nm) })), players: people.map(x => ({ id: x.id, name: x.name, admin: !!x.admin, claimed: !!x.claimed })),
+          rooms: rooms.map(r => ({ code: r.code, at: r.updated_at, seats: r.seats.map(s => s && { name: s.name, bot: !!s.bot }), scores: r.scores, hand: r.hand })), flags: flags.map(f => ({ id: f.id, at: f.created_at, code: f.code, note: f.note, what: f.what || f.kind2, expected: f.expected, by: f.names && f.names[f.by] || null })),
+          set: { rules: (set && set.rules) || {}, locked: !!(set && set.locked) }, season: seasons[seasons.length - 1].n, since: seasons[seasons.length - 1].started_at };
+      }
+      case 'close': if (!me || !me.admin) return adminOnly(); if (!/^[A-Z2-9]{6}$/.test(String(q.table))) return err('ასეთი მაგიდა არ არის.'); await store.delRoom(q.table); return { ok: true };
+      case 'set': { // rules for tables opened from now on
+        if (!me || !me.admin) return adminOnly(); const set = (await store.setting('tables')) || {}, rules = { ...set.rules };
+        if (q.id === 'locked') set.locked = !!q.v; else if (Room.ruleOk(q.id, q.v)) rules[q.id] = q.v; else return err('ასეთი წესი არ არის.');
+        await store.saveSetting('tables', { rules, locked: !!set.locked }); return { ok: true };
+      }
       case 'hide': if (!me || !me.admin) return adminOnly(); if (!/^[0-9a-f-]{36}$/.test(String(q.id))) return err('ასეთი თამაში არ არის.'); await store.hideGame(q.id, !!q.v); return { ok: true };
     }
   }
-  const api = { named, table, handle, ACTIONS: ['me', 'name', 'link', 'redeem', 'league', 'reset', 'admin', 'hide', 'pick', 'add', 'edit', 'unlink', 'drop'] };
+  const api = { named, table, handle, ACTIONS: ['me', 'name', 'link', 'redeem', 'league', 'reset', 'admin', 'hide', 'pick', 'add', 'edit', 'unlink', 'drop', 'close', 'set'] };
   if (node) module.exports = api; else root.People = api;
 })(globalThis);

@@ -9,9 +9,9 @@ async function table(people, bots = []) { // people = { seat: phone }
 }
 async function party(t, until = () => false) { // plays to the end of the game, returns the winning team
   for (let n = 0; n < 5000; n++) {
-    const r = JSON.parse(store.rooms.get(t.c).s), g = r.g, h = g.hand; if (g.over) return g.over.win; if (until(g)) return null;
+    const r = JSON.parse(store.tables.get(t.c).s), g = r.g, h = g.hand; if (g.over) return g.over.win; if (until(g)) return null;
     if (h.over) { await ok(t.host, { a: 'next', code: t.c }); continue; }
-    const s = h.turn; if (r.seats[s].bot) { const row = store.rooms.get(t.c); row.at = 0; await ok(t.host, { a: 'wait', code: t.c, v: -1 }); continue; }
+    const s = h.turn; if (r.seats[s].bot) { const row = store.tables.get(t.c); row.at = 0; await ok(t.host, { a: 'wait', code: t.c, v: -1 }); continue; }
     const m = D.simpleMove(g, s); await ok(t.people[s], m ? { a: 'play', code: t.c, t: m.t, end: m.end, player: { id: 999, name: 'x' } } : { a: 'pass', code: t.c });
   } throw Error('no end');
 }
@@ -35,8 +35,8 @@ const settled = t => Promise.all([0, 1, 2, 3].map(() => ask(t.host, { a: 'wait',
   // a game with the brain is kept apart
   const t4 = await table({ 0: 1, 1: 2, 2: 3 }, [3]); await party(t4); await settled(t4); A.equal((await ok(1, { a: 'league' })).games, 6); A.equal((await ok(1, { a: 'league', bots: true })).games, 7); A.equal((await ok(1, { a: 'league' })).withBots, 1);
   // 35 wins once, also when they play the hand to its end
-  const t5 = await table({ 0: 1, 1: 2, 2: 3, 3: 4 }), row = store.rooms.get(t5.c), st = JSON.parse(row.s); st.g.won35 = { win: 0, double: false, by35: true }; row.s = JSON.stringify(st); let shown = false;
-  for (let n = 0; n < 400; n++) { const g = JSON.parse(store.rooms.get(t5.c).s).g, h = g.hand; if (h.over && h.over.kind === 'win35') { shown = true; await settled(t5); await ok(1, { a: 'playOn', code: t5.c }); continue; } if (h.over && g.over) break; if (h.over) { await ok(1, { a: 'next', code: t5.c }); continue; } const m = D.simpleMove(g, h.turn); await ok(t5.people[h.turn], m ? { a: 'play', code: t5.c, t: m.t, end: m.end } : { a: 'pass', code: t5.c }); }
+  const t5 = await table({ 0: 1, 1: 2, 2: 3, 3: 4 }), row = store.tables.get(t5.c), st = JSON.parse(row.s); st.g.won35 = { win: 0, double: false, by35: true }; row.s = JSON.stringify(st); let shown = false;
+  for (let n = 0; n < 400; n++) { const g = JSON.parse(store.tables.get(t5.c).s).g, h = g.hand; if (h.over && h.over.kind === 'win35') { shown = true; await settled(t5); await ok(1, { a: 'playOn', code: t5.c }); continue; } if (h.over && g.over) break; if (h.over) { await ok(1, { a: 'next', code: t5.c }); continue; } const m = D.simpleMove(g, h.turn); await ok(t5.people[h.turn], m ? { a: 'play', code: t5.c, t: m.t, end: m.end } : { a: 'pass', code: t5.c }); }
   await settled(t5); A(shown); A.equal(store.allGames.filter(g => g.code === t5.c).length, 1); A.equal(store.allGames.find(g => g.code === t5.c).by35, true);
   await no(1, { a: 'rule', code: t5.c, id: 'target', v: 5 }); await ok(1, { a: 'rule', code: t5.c, id: 'win35Double', v: true });
   // only the owner: reset, hide, others' links
@@ -59,6 +59,14 @@ const settled = t => Promise.all([0, 1, 2, 3].map(() => ask(t.host, { a: 'wait',
   await no(30, { a: 'pick', id: m1.id }); await no(1, { a: 'unlink', id: m1.id }); await no(1, { a: 'drop', id: m1.id });
   const two2 = (await ok(2, { a: 'me' })).me.id; await no(1, { a: 'drop', id: two2 }); await ok(1, { a: 'unlink', id: two2 }); A.equal((await ok(2, { a: 'me' })).me, null); A.equal((await ok(35, { a: 'pick', id: two2 })).me.name, 'კაცი 2');
   await ok(1, { a: 'drop', id: nid }); await ok(1, { a: 'unlink', id: two2 }); await ok(2, { a: 'pick', id: two2 });
+  // the owner's page: tables, rules of new tables, marked mistakes
+  for (const q of [{ a: 'close', table: t6.c }, { a: 'set', id: 'locked', v: true }, { a: 'admin' }]) { await no(2, q); await no(30, q); }
+  await ok(3, { a: 'flag', code: t6.c, kind: 'other', move: -1, note: '<b>ცდა</b>' }); const P = await ok(1, { a: 'admin' }), room = P.rooms.find(r => r.code === t6.c), text = JSON.stringify(P);
+  A.equal(P.flags[0].note, '<b>ცდა</b>'); A.equal(room.seats.length, 4); A(!/hash|deal|hands|token/.test(text)); A(!text.includes(await sha(tok(3))));
+  await no(1, { a: 'set', id: 'target', v: 5 }); await no(1, { a: 'set', id: 'fiveRule', v: 'x' }); await no(1, { a: 'set', id: 'claim', v: 1 }); await ok(1, { a: 'set', id: 'fiveRule', v: 'strict' }); await ok(1, { a: 'set', id: 'claim', v: true }); await ok(1, { a: 'set', id: 'locked', v: true });
+  const t8 = await table({ 0: 3, 1: 4 }, [2, 3]), v8 = await ok(3, { a: 'wait', code: t8.c, v: -1 }); A.equal(v8.rules.fiveRule, 'strict'); A.equal(v8.g.rules.fiveRule, 'strict'); A.equal(v8.claim, true); A.equal(v8.locked, true); await no(3, { a: 'rule', code: t8.c, id: 'fiveRule', v: 'off' });
+  A.equal((await ok(3, { a: 'wait', code: t6.c, v: -1 })).rules.fiveRule, 'prefer', 'open tables keep their rules'); await ok(1, { a: 'close', table: t8.c }); A((await no(3, { a: 'wait', code: t8.c, v: 1 })).gone);
+  for (const [i, x] of [['fiveRule', 'prefer'], ['claim', false], ['locked', false]]) await ok(1, { a: 'set', id: i, v: x });
   // the owner's own name can't be handed out by a link made from another account
   await no(3, { a: 'link', id: m1.id });
   // storage down for a moment: the result is not lost
