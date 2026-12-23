@@ -10,6 +10,7 @@ let net = null; // set by net.js while sitting at a shared table: { me, names, s
 try { S = JSON.parse(localStorage.getItem(KEY)); if (S && S.g.v !== D.VERSION) { S.g = D.newGame({}); S.handId = uid(); } } catch (e) { S = null; }
 if (!S) S = { mode: 'solo', open: false, sound: true, claim: false, flags: [], hands: [], g: D.newGame({}), handId: uid() };
 const keep = () => { if (net) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const openAll = () => !net && (S.open || S.mode === 'all'); // practice only: at a shared table nobody's tiles are ever shown
 const human = s => net ? s === net.me : S.mode === 'all' || s === 0;
 const name = s => net ? net.names[s] || 'ცარიელი' : S.mode === 'all' ? 'მოთამაშე ' + (s + 1) : ['შენ', 'მარცხენა', 'მეწყვილე', 'მარჯვენა'][s];
 const teamName = t => net ? name(t) + ' და ' + name(t + 2) : S.mode === 'all' ? ['1 და 3', '2 და 4'][t] : ['შენ და მეწყვილე', 'მოწინააღმდეგე'][t];
@@ -81,6 +82,7 @@ function render() {
     $('sc' + t).classList.toggle('turn', !h.over && D.team(h.turn) === t);
   }
   $('mSolo').className = S.mode === 'solo' ? 'on' : ''; $('mAll').className = S.mode === 'all' ? 'on' : '';
+  document.body.classList.toggle('all', !net && S.mode === 'all');
   $('bOpen').className = S.open ? 'on' : ''; $('bOpen').setAttribute('aria-pressed', S.open);
   $('bSound').textContent = S.sound ? 'ხმა ჩართულია' : 'ხმა გამორთულია';
   // the three edges show the other players, seen from the seat at the bottom
@@ -88,7 +90,7 @@ function render() {
   for (const k of [1, 2, 3]) {
     const s = (base + k) % 4, wide = k !== 2, el = $('seat' + k);
     el.classList.toggle('now', !h.over && h.turn === s);
-    el.innerHTML = `<span class="nm">${name(s)}</span><span class="ts">${h.hands[s].map(t => tileSVG(t, wide, !t || (!S.open && !h.over))).join('')}</span><span class="act">${lastAct(s)}</span>`;
+    el.innerHTML = `<span class="nm">${name(s)}</span><span class="ts">${h.hands[s].map(t => tileSVG(t, wide, !t || (!openAll() && !h.over))).join('')}</span><span class="act">${lastAct(s)}</span>`;
   }
   drawBoard(mine);
   const legal = mine ? D.legal(g, dock) : [];
@@ -281,10 +283,11 @@ $('svg').addEventListener('click', ghost); $('svg').addEventListener('keydown', 
 $('msg').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.say) { if (net) net.send({ a: 'claim', said: +b.dataset.say }); else after(D.claim(S.g, +b.dataset.say)); } else if (note && note.run) note.run(); };
 $('over').onclick = e => { if (e.target.closest('[data-next]')) nextHand(); if (e.target.closest('[data-on]')) { if (net) net.send({ a: 'playOn' }); else { snap(); D.playOn(S.g); after([]); } } };
 $('bPass').onclick = () => { if (net) return net.send({ a: 'pass' }); snap(); after(D.pass(S.g, S.g.hand.turn)); };
-$('bUndo').onclick = () => { const u = undo.pop(); if (!u) return; clearTimeout(timer); const p = JSON.parse(u); S.g = p.g; S.handId = p.handId; $('pop').innerHTML = ''; seen = S.g.hand.placed.length; after([]); };
-$('bNew').onclick = () => { snap(); clearTimeout(timer); S.g = D.newGame(S.g.rules); S.handId = uid(); seen = -1; $('pop').innerHTML = ''; after([]); };
-$('mSolo').onclick = () => { S.mode = 'solo'; after([]); }; $('mAll').onclick = () => { S.mode = 'all'; clearTimeout(timer); after([]); };
-$('bOpen').onclick = () => { S.open = !S.open; render(); }; $('bSound').onclick = () => { S.sound = !S.sound; render(); if (S.sound) sfx.score(); };
+$('bUndo').onclick = () => { if (net) return; const u = undo.pop(); if (!u) return; clearTimeout(timer); const p = JSON.parse(u); S.g = p.g; S.handId = p.handId; $('pop').innerHTML = ''; seen = S.g.hand.placed.length; after([]); };
+$('bNew').onclick = () => { if (net) return; closeMenu(); snap(); clearTimeout(timer); S.g = D.newGame(S.g.rules); S.handId = uid(); seen = -1; $('pop').innerHTML = ''; after([]); };
+const closeMenu = () => { const m = $('dMenu'); if (m && m.open) m.close(); };
+$('mSolo').onclick = () => { if (net) return; S.mode = 'solo'; after([]); }; $('mAll').onclick = () => { if (net) return; S.mode = 'all'; clearTimeout(timer); after([]); };
+$('bOpen').onclick = () => { if (net) return; S.open = !S.open; render(); }; $('bSound').onclick = () => { S.sound = !S.sound; render(); if (S.sound) sfx.score(); };
 $('bRules').onclick = () => { clearTimeout(timer); rulesView(); $('dRules').showModal(); }; $('dRules').onclose = () => { render(); tick(); };
 $('rules').onclick = e => { if (e.target.id === 'rMock') sfx.mock(); };
 $('rules').onchange = e => { const id = e.target.dataset.r; if (!id) return; const v = RULES.find(r => r[1] && r[1].id === id)[1].list[+e.target.value][0]; if (net) return net.send({ a: 'rule', id, v }); if (id === 'claim') S.claim = v; else S.g.rules[id] = v; keep(); };

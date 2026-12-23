@@ -2,6 +2,7 @@
 import "https://raw.githubusercontent.com/Levani44/domino/11b15f738eb77489cfac3cc58548f48b2c80a5e6/engine.js";
 import "https://raw.githubusercontent.com/Levani44/domino/11b15f738eb77489cfac3cc58548f48b2c80a5e6/bot.js";
 import "https://raw.githubusercontent.com/Levani44/domino/11b15f738eb77489cfac3cc58548f48b2c80a5e6/room.js";
+import "https://raw.githubusercontent.com/Levani44/domino/11b15f738eb77489cfac3cc58548f48b2c80a5e6/people.js";
 import "https://raw.githubusercontent.com/Levani44/domino/11b15f738eb77489cfac3cc58548f48b2c80a5e6/server.js";
 
 const url = Deno.env.get("SUPABASE_URL") + "/rest/v1/";
@@ -18,6 +19,12 @@ async function db(path: string, method = "GET", body?: unknown, prefer = "return
   return { status: r.status, rows: text ? JSON.parse(text) : [] };
 }
 const now = () => new Date().toISOString(), ago = (ms: number) => encodeURIComponent(new Date(Date.now() - ms).toISOString());
+
+// PostgREST answers with at most 1000 rows at a time.
+async function all(path: string) {
+  const out = [];
+  for (;;) { const { rows } = await db(`${path}&limit=1000&offset=${out.length}`); out.push(...rows); if (rows.length < 1000) return out; }
+}
 
 const store = {
   async get(code: string) {
@@ -37,6 +44,30 @@ const store = {
     await db(`domino_rooms?updated_at=lt.${ago(14 * 864e5)}`, "DELETE", undefined, "return=minimal");
     return (await db(`domino_rooms?created_at=gt.${ago(36e5)}&select=code&limit=60`)).rows.length < 60;
   },
+  async manyLogs() { return (await db(`domino_log?created_at=gt.${ago(36e5)}&select=id&limit=1000`)).rows.length >= 1000; },
+  async manyNew() { return (await db(`domino_players?created_at=gt.${ago(36e5)}&select=id&limit=60`)).rows.length >= 60; },
+  async player(hash: string) { return (await db(`domino_devices?hash=eq.${hash}&select=p:domino_players(id,name,admin)`)).rows[0]?.p ?? null; },
+  // null when somebody already has that name
+  async addPlayer(name: string, name_key: string) { const r = await db("domino_players?select=id,name,admin", "POST", { name, name_key }); return r.status === 201 ? r.rows[0] : null; },
+  async delPlayer(id: number) { await db(`domino_players?id=eq.${id}`, "DELETE", undefined, "return=minimal"); },
+  async addDevice(hash: string, player: number) { return (await db("domino_devices?select=player", "POST", { hash, player })).status === 201; },
+  async moveDevice(hash: string, player: number) { await db(`domino_devices?hash=eq.${hash}`, "PATCH", { player }, "return=minimal"); },
+  async rename(id: number, name: string, name_key: string) { return (await db(`domino_players?id=eq.${id}&select=id`, "PATCH", { name, name_key })).status === 200; },
+  async setAdmin(id: number) { await db(`domino_players?id=eq.${id}`, "PATCH", { admin: true }, "return=minimal"); },
+  async addLink(row: unknown) { await db(`domino_links?expires_at=lt.${ago(0)}`, "DELETE", undefined, "return=minimal"); await db("domino_links", "POST", row, "return=minimal"); },
+  async peekLink(hash: string) { return (await db(`domino_links?hash=eq.${hash}&expires_at=gt.${ago(0)}&select=player,admin`)).rows[0] ?? null; },
+  // Deleting returns the row to exactly one caller, so a link works once.
+  async takeLink(hash: string) { return (await db(`domino_links?hash=eq.${hash}&select=player,admin`, "DELETE")).rows[0] ?? null; },
+  async players() { return await all("domino_players?select=id,name,admin&order=id"); },
+  async seasons() { return await all("domino_seasons?select=n,started_at&order=n"); },
+  async addSeason(n: number) { return (await db("domino_seasons?select=n", "POST", { n })).status === 201; },
+  async games(n: number) { return await all(`domino_games?season=eq.${n}&select=roster,win,hidden&order=ended_at,id`); },
+  async recent() { return (await db("domino_games?select=id,roster,win,hidden,ended_at&order=ended_at.desc&limit=20")).rows; },
+  async addGame(g: Record<string, unknown>) {
+    const season = (await db("domino_seasons?select=n&order=n.desc&limit=1")).rows[0].n;
+    await db("domino_games", "POST", { ...g, season }, "return=minimal"); // 409 = already there
+  },
+  async hideGame(id: string, hidden: boolean) { await db(`domino_games?id=eq.${id}`, "PATCH", { hidden }, "return=minimal"); },
 };
 
 Deno.serve(async (req) => {
