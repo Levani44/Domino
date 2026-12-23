@@ -41,7 +41,7 @@ function lobby() {
   <div class="acts"><button data-n="quit">გასვლა</button>${s.host ? `<button class="hot" data-n="start"${full ? '' : ' disabled'}>დაწყება</button>` : ''}</div>`;
   if (focus) { const e = $('nName'); e.focus(); e.setSelectionRange(e.value.length, e.value.length); }
 }
-const paint = ev => App.table({ me: last.me, host: last.host && !last.locked, busy, names: last.seats.map(x => x ? x.name : 'ცარიელი'), send }, last.g, ev, last.claim);
+const paint = ev => App.table({ me: last.me, host: last.host && !last.locked, busy, names: last.seats.map(x => x ? x.name : 'ცარიელი'), bots: last.seats.map(x => !!(x && x.bot)), send }, last.g, ev, last.claim);
 function show(s) {
   const seen = last ? last.n : null; last = s; bad = 0; err('');
   if (!s.g) { lobby(); if (!box.open) box.showModal(); return; }
