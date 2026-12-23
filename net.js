@@ -11,6 +11,9 @@ async function call(q, signal) {
 }
 App.store({ doc: path => ({ set: async data => { const r = await call({ a: 'log', col: path.split('/')[0], data }); if (r.error) throw Error(r.error); } }) });
 
+window.Net = { call, name(v) { if (v) save('domino-name', v); return load('domino-name') || ''; } };
+if (!$('bNet')) document.querySelector('nav').insertAdjacentHTML('afterbegin', '<button id="bNet">ოთხი ტელეფონით</button>');
+const label = t => { ($('bNet').querySelector('span') || $('bNet')).textContent = t; };
 document.body.insertAdjacentHTML('beforeend', `<dialog id="dNet"><h2 id="nHead">ოთხი ტელეფონით</h2><div id="nBody"></div><p id="nErr" class="small" role="alert"></p></dialog>`);
 const box = $('dNet'), err = t => { $('nErr').textContent = t || ''; };
 
@@ -27,7 +30,7 @@ function lobby() {
   $('nHead').textContent = 'მაგიდა ' + s.code;
   const seat = i => { const x = s.seats[i], mine = s.me === i;
     return `<div class="sit${mine ? ' me' : ''}"><b>${x ? esc(x.name) : 'თავისუფალი'}</b>${mine ? '<span>შენ</span>' : ''}
-    ${!x || x.bot ? `<button data-n="sit" data-s="${i}">აქ ვჯდები</button>` : ''}${s.host && !x ? `<button data-n="bot" data-s="${i}">ტვინი დაჯდეს</button>` : ''}${s.host && x && !mine ? `<button data-n="free" data-s="${i}">გათავისუფლება</button>` : ''}</div>`; };
+    ${!x || x.bot ? `<button data-n="sit" data-s="${i}">აქ ვჯდები</button>` : ''}${x && x.mine ? `<button data-n="sit" data-s="${i}">აქედან ვითამაშებ</button>` : ''}${s.host && !x ? `<button data-n="bot" data-s="${i}">ტვინი დაჯდეს</button>` : ''}${s.host && x && !mine ? `<button data-n="free" data-s="${i}">გათავისუფლება</button>` : ''}</div>`; };
   $('nBody').innerHTML = `<label for="nName">შენი სახელი</label><input id="nName" maxlength="14" autocomplete="nickname" value="${esc(nm)}">
   <div class="pairs"><section><h3>პირველი წყვილი</h3>${seat(0)}${seat(2)}</section><section><h3>მეორე წყვილი</h3>${seat(1)}${seat(3)}</section></div>
   <label for="nLink">ეს ბმული გაუგზავნე დანარჩენებს</label><input id="nLink" readonly value="${esc(link())}">
@@ -43,7 +46,7 @@ function show(s) {
   if (box.open && !box.dataset.stay) box.close();
   if (box.open) seats();
   paint(seen === null ? [] : s.ev.filter(e => e.n > seen).flatMap(e => e.ev));
-  $('bNet').querySelector('span').textContent = 'მაგიდა ' + s.code;
+  label('მაგიდა ' + s.code);
 }
 function seats() { lobby(); $('nBody').querySelectorAll('[data-n=start]').forEach(b => b.remove()); $('nBody').insertAdjacentHTML('beforeend', '<div class="acts"><button data-n="close" class="hot">თამაშში დაბრუნება</button></div>'); }
 
@@ -72,14 +75,14 @@ async function listen() {
 }
 function enter(c) { code = c; last = null; try { history.replaceState(null, '', '#' + c); } catch (e) {} $('nHead').textContent = 'მაგიდა ' + c; $('nBody').innerHTML = '<p>ვუკავშირდები…</p>'; if (!box.open) box.showModal(); listen(); }
 
-$('bNet').onclick = () => { err(''); if (last && last.g) { box.dataset.stay = '1'; seats(); } else if (last) lobby(); else start(); box.showModal(); };
+$('bNet').onclick = () => { err(''); const m = $('dMenu'); if (m && m.open) m.close(); if (last && last.g) { box.dataset.stay = '1'; seats(); } else if (last) lobby(); else start(); box.showModal(); };
 box.onclose = () => { delete box.dataset.stay; }; box.addEventListener('cancel', e => { if (last && !last.g) e.preventDefault(); });
 box.addEventListener('click', async e => {
   const b = e.target.closest('[data-n]'); if (!b) return; const n = b.dataset.n, s = +b.dataset.s; err('');
   if (n === 'close') return box.close();
   if (n === 'create') { b.disabled = true; try { code = null; const r = await call({ a: 'create' }); if (r.error) { err(r.error); b.disabled = false; return; } enter(r.code); } catch (x) { err('კავშირი ვერ დამყარდა, სცადე თავიდან.'); b.disabled = false; } return; }
   if (n === 'enter') { const c = $('nCode').value.trim().toUpperCase(); return /^[A-Z2-9]{6}$/.test(c) ? enter(c) : err('კოდი 6 ნიშნისგან შედგება.'); }
-  if (n === 'sit') { const v = $('nName').value.trim(); if (!v) { err('ჯერ სახელი ჩაწერე.'); $('nName').focus(); return; } save('domino-name', v); return send({ a: 'join', seat: s, name: v }); }
+  if (n === 'sit') { const v = $('nName').value.trim(); if (!v) { err('ჯერ სახელი ჩაწერე.'); $('nName').focus(); return; } const x = await send({ a: 'join', seat: s, name: v }); if (x && !x.error && x.me >= 0) save('domino-name', x.seats[x.me].name); return; }
   if (n === 'share') { try { if (navigator.share) await navigator.share({ title: 'დომინო', url: link() }); else { await navigator.clipboard.writeText(link()); b.textContent = 'ბმული დაკოპირდა'; } } catch (x) {} return; }
   if (n === 'quit') { await send({ a: 'leave' }); run++; code = null; try { history.replaceState(null, '', location.pathname); } catch (x) {} location.reload(); return; }
   send({ a: n, seat: s });

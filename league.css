@@ -1,0 +1,10 @@
+.league{width:100%;border-collapse:collapse;margin:14px 0 6px;font-variant-numeric:tabular-nums}
+.league th,.league td{padding:4px 6px;border-top:1px solid #1d252622;text-align:right}.league thead th{border:0;font-size:13px;font-weight:600;opacity:.75}
+.league th:first-child{text-align:left;width:100%;font-weight:600}.league i{display:inline-block;min-width:1.7em;font-style:normal;opacity:.6}
+dialog .league button[data-who]:not(.hot):not(.on){background:none;color:inherit;padding:4px 0;text-align:left;text-decoration:underline;text-decoration-color:#1d252655;text-underline-offset:4px;overflow-wrap:anywhere}.league .me{background:#ffd16655}
+.filters{clear:both;display:grid;grid-template-columns:1fr 1fr;gap:10px}.filters select{width:100%;max-width:none;margin-top:4px}
+.tick{display:flex;align-items:center;gap:8px;min-height:44px}.tick input{width:22px;height:22px;flex:none}
+.game{display:flex;align-items:center;gap:10px;border-top:1px solid #1d252622;padding:6px 0;font-size:15px}.game span{flex:1;overflow-wrap:anywhere}.game button{flex:none}.game.off span{opacity:.5;text-decoration:line-through}
+#lAdmin h3{margin:18px 0 6px;font-size:17px}
+#lErr,#pErr{color:#b3200f;font-weight:600}
+.got{padding:0 0 12px}

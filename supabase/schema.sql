@@ -9,3 +9,29 @@ alter table public.domino_rooms enable row level security;
 alter table public.domino_log enable row level security;
 revoke all on public.domino_rooms, public.domino_log from anon, authenticated;
 grant select, insert, update, delete on public.domino_rooms, public.domino_log to service_role;
+
+-- Players, their phones, and the standings.
+create table if not exists public.domino_players (
+  id integer generated always as identity primary key, name text not null, name_key text not null unique,
+  admin boolean not null default false, created_at timestamptz not null default now());
+create table if not exists public.domino_devices (
+  hash text primary key, player integer not null references public.domino_players on delete cascade, created_at timestamptz not null default now());
+create table if not exists public.domino_links (
+  hash text primary key, player integer references public.domino_players on delete cascade, admin boolean not null default false, expires_at timestamptz not null);
+-- A reset only adds a season; the games of earlier ones stay as the archive.
+create table if not exists public.domino_seasons (n integer primary key, started_at timestamptz not null default now());
+insert into public.domino_seasons (n) values (1) on conflict do nothing;
+create table if not exists public.domino_games (
+  id uuid primary key, season integer not null references public.domino_seasons, code text, roster jsonb not null,
+  win smallint not null check (win in (0, 1)), double boolean not null default false, by35 boolean not null default false,
+  hidden boolean not null default false, ended_at timestamptz not null default now());
+create index if not exists domino_games_season on public.domino_games (season, ended_at);
+create index if not exists domino_devices_player on public.domino_devices (player);
+create index if not exists domino_links_player on public.domino_links (player);
+alter table public.domino_players enable row level security;
+alter table public.domino_devices enable row level security;
+alter table public.domino_links enable row level security;
+alter table public.domino_seasons enable row level security;
+alter table public.domino_games enable row level security;
+revoke all on public.domino_players, public.domino_devices, public.domino_links, public.domino_seasons, public.domino_games from anon, authenticated;
+grant select, insert, update, delete on public.domino_players, public.domino_devices, public.domino_links, public.domino_seasons, public.domino_games to service_role;
