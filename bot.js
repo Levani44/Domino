@@ -76,11 +76,17 @@
     let n = 0;
     for (let w = 0; w < limit && (w < 30 || Date.now() < until); w++) {
       const hands = imagine(V, rng); if (!hands) continue; n++;
-      options.forEach((m, i) => { total[i] += run(g, lite(h0, hands.slice()), seat, m, me, depth); });
+      options.forEach((m, i) => { total[i] += run(g, lite(h0, hands.slice()), seat, m, me, depth) - (C.guard ? C.guard * shut(h0, hands, seat, m) : 0); });
     }
     if (!n) return D.simpleMove(g, seat);
     let best = 0; total.forEach((v, i) => { const q = v / n + D.pips(options[i].t) * .05; if (q > total[best] / n + D.pips(options[best].t) * .05) best = i; });
     return options[best];
+  }
+  // 1 when this move leaves the partner nothing to play, 2 when that partner started the hand. The next opponent's reply is not looked at.
+  function shut(h0, hands, seat, m) {
+    const k = lite(h0, hands), p = (seat + 2) % 4; D.put(k, seat, m.t, m.end); const sides = k.ends.some(e => e.port === 'side');
+    if (hands[p].some(t => k.ends.some(e => (e.port !== 'arm' || !sides) && (t[0] === e.v || t[1] === e.v)))) return 0;
+    return h0.starter === p ? 2 : 1;
   }
   function run(g, h, seat, m, me, depth) { // how good things are for my team once this hand is over
     const G = { hand: h, rules: g.rules }, pt = g.scores.slice(); let s = seat, passes = 0, first = !h.placed.length;
@@ -164,6 +170,6 @@
   }
   const count = (h, s) => h.hands[s % 4].reduce((n, t) => n + D.pips(t), 0);
   const Bot = { choose, stand, solve: (g, s, me) => { C = { ...Bot.weights }; const h = lite(g.hand, g.hand.hands.slice()); return solve({ hand: h, rules: g.rules }, h, s, me, -1e9, 1e9, 0, g.scores.slice(), g.rules.win35); }, view, imagine, inference: true,
-    weights: { flex: 8, deny: .6, pair: 5, tells: 1, exact: 11, exactFrom: 12 } };
+    weights: { flex: 8, deny: .6, pair: 5, guard: 3, tells: 1, exact: 11, exactFrom: 12 } };
   if (typeof module !== 'undefined' && module.exports) module.exports = Bot; else root.Bot = Bot;
 })(globalThis);
