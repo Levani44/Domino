@@ -15,7 +15,8 @@ const at = [null, null], want = [null, null], queue = [[], []], timer = [0, 0];
 const wire = (n, cls) => `<div class="wire ${cls}">${Array.from({ length: n }, (_, i) => `<i${DARK.includes(i) ? ' class="dark"' : ''}></i>`).join('')}</div>`;
 function mount(el, numbers, bead) {
   box = el; out = numbers; if (bead) onBead = bead;
-  el.innerHTML = [0, 1].map(t => WORTH.map(() => wire(BEADS, 't' + t)).join('')).join('<div class="wire gap"></div>');
+  el.innerHTML = [0, 1].map(t => WORTH.map(() => wire(BEADS, 't' + t)).join('')).join('<div class="wire gap"></div>')
+    + [...[...WORTH].reverse().map(v => `<b class="l0">${v}</b>`), '<b></b>', ...WORTH.map(v => `<b class="l1">${v}</b>`)].join('');
   wires = [[...el.querySelectorAll('.t0')].reverse(), [...el.querySelectorAll('.t1')]]; // both start in the middle, with the hundreds
 }
 function digits(n) { // beads on each wire, hundreds first
