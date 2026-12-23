@@ -12,7 +12,8 @@ function knock(el, text) {
 }
 // Points just written, beside the player who made them and never over the tiles on the table.
 function points(el, text, team) {
-  if (!el || document.hidden) return; const r = el.getBoundingClientRect(), p = document.createElement('div');
+  if (!el || document.hidden) return; const p = document.createElement('div');
+  let r = el.getBoundingClientRect(); if (!r.width) r = document.getElementById('sc' + team).getBoundingClientRect(); // the last tile of a hand: the player's row is already gone
   layer.querySelectorAll('.got-pts').forEach(x => x.remove());
   p.className = 'got-pts t' + team; p.textContent = text; p.style.left = r.left + r.width / 2 + 'px'; p.style.top = r.top + r.height / 2 + 'px'; layer.append(p); setTimeout(() => p.remove(), 1500);
 }
