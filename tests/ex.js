@@ -1,0 +1,5 @@
+// exact search agrees with plain full enumeration
+const D=require('../engine.js'),B=require('../bot.js'),A=require('assert');let n=0,big=0;
+const brute=(g,s0)=>{const h=g.hand;if(h.over){if(h.over.kind==='win35'||(g.over&&g.over.by35))return g.over.win===0?240:0;return B.stand(g.rules,g.scores,h.over.next%2,0,h.over.kind==='out')}const s=h.turn,ls=D.legal(g,s);const go=f=>{const c=JSON.parse(JSON.stringify(g));f(c);return brute(c)};if(!ls.length)return go(c=>D.pass(c,s));const v=ls.map(m=>go(c=>D.play(c,s,m.t,m.end)));return s%2===0?Math.max(...v):Math.min(...v)};
+for(let k=0;k<400&&n<120;k++){const g=D.newGame({});g.nextStarter=k%4;D.startHand(g);const h=g.hand;while(!h.over&&h.hands.flat().length>7){const m=D.simpleMove(g,h.turn);m?D.play(g,h.turn,m.t,m.end):D.pass(g,h.turn)}if(h.over)continue;
+ g.scores=[Math.floor(Math.random()*70)*5,Math.floor(Math.random()*70)*5];const a=brute(g),b=B.solve(g,h.turn,0);if(Math.abs(b-a)>1e-9){console.log(a,b,g.scores,h.turn,JSON.stringify(h.hands),g.won35,g.rules.win35);process.exit(1)};n++}console.log('exact endgame ok',n);

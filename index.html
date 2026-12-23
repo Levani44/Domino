@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ka"><head><meta charset="utf-8">
+<title>დომინო 355-მდე</title>
+<meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="style.css"></head><body>
+<header>
+  <div class="score" id="sc0"></div>
+  <div class="score" id="sc1"></div>
+  <nav>
+    <div class="seg" role="group" aria-label="ვინ თამაშობს"><button id="mSolo">ერთი მე ვარ</button><button id="mAll">ოთხივე მე ვარ</button></div>
+    <button id="bRules">წესები</button><button id="bNew">ახალი თამაში</button><button id="bOpen">ღია ქვები</button><button id="bSound">ხმა</button>
+  </nav>
+</header>
+<main>
+  <section id="table" aria-label="მაგიდა">
+    <div class="seat" id="seat2"></div><div class="seat side" id="seat1"></div>
+    <div id="board"><svg id="svg" role="img" aria-label="დადებული ქვები"></svg><div id="pop" aria-live="polite"></div><div id="over" hidden></div></div>
+    <div class="seat side" id="seat3"></div>
+  </section>
+  <aside><h2>ამ ხელის სვლები</h2><ol id="log"></ol></aside>
+</main>
+<footer>
+  <div id="msg" aria-live="polite"></div>
+  <div id="hand"></div>
+  <div class="acts"><button id="bPass">პასი</button><button id="bUndo">უკან</button><button id="bFlag" class="hot">ეს ასე არ არის</button></div>
+</footer>
+
+<dialog id="dRules"><form method="dialog"><button class="x" aria-label="დახურვა">დახურვა</button></form>
+  <h2>თამაშის წესები</h2><p>სადაც ასარჩევია, ის წესი ჯერ დაზუსტებული არ არის. აირჩიე, როგორც თქვენთან თამაშობენ, და თამაში ეგრევე ისე გაგრძელდება.</p><ol id="rules"></ol></dialog>
+
+<dialog id="dFlag"><h2>რა არის არასწორი?</h2>
+  <label for="fMove">რომელ სვლაზე</label><select id="fMove"></select>
+  <div class="chips" id="fKind"></div>
+  <div id="fPtsRow" hidden><label for="fPts">რამდენი უნდა ყოფილიყო</label><input id="fPts" type="number" inputmode="numeric" min="0" step="5"></div>
+  <label for="fNote">როგორ უნდა იყოს</label><textarea id="fNote" rows="3" placeholder="მაგალითად: აქ 10 უნდა დაწერილიყო, რადგან…"></textarea>
+  <p class="small">მაგიდა, ოთხივე ხელი და ყველა სვლა ავტომატურად მიჰყვება.</p>
+  <div class="acts"><button id="fCancel">გაუქმება</button><button id="fSave" class="hot">შენახვა</button></div>
+  <div id="flags"></div></dialog>
+<script src="engine.js"></script><script src="bot.js"></script><script src="layout.js"></script><script src="config.js"></script><script src="app.js"></script><script src="net.js"></script>
+</body></html>
