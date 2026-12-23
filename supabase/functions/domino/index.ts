@@ -1,9 +1,9 @@
 // The shared tables of the domino page. The code itself is pinned to one commit of the public repository.
-import "https://raw.githubusercontent.com/Levani44/domino/d486f51682d6047c9606b65afc79d8b1177e31ad/engine.js";
-import "https://raw.githubusercontent.com/Levani44/domino/d486f51682d6047c9606b65afc79d8b1177e31ad/bot.js";
-import "https://raw.githubusercontent.com/Levani44/domino/d486f51682d6047c9606b65afc79d8b1177e31ad/room.js";
-import "https://raw.githubusercontent.com/Levani44/domino/d486f51682d6047c9606b65afc79d8b1177e31ad/people.js";
-import "https://raw.githubusercontent.com/Levani44/domino/d486f51682d6047c9606b65afc79d8b1177e31ad/server.js";
+import "https://raw.githubusercontent.com/Levani44/domino/8879ba3e34aca91718b9f811bb40743964baa438/engine.js";
+import "https://raw.githubusercontent.com/Levani44/domino/8879ba3e34aca91718b9f811bb40743964baa438/bot.js";
+import "https://raw.githubusercontent.com/Levani44/domino/8879ba3e34aca91718b9f811bb40743964baa438/room.js";
+import "https://raw.githubusercontent.com/Levani44/domino/8879ba3e34aca91718b9f811bb40743964baa438/people.js";
+import "https://raw.githubusercontent.com/Levani44/domino/8879ba3e34aca91718b9f811bb40743964baa438/server.js";
 
 const url = Deno.env.get("SUPABASE_URL") + "/rest/v1/";
 const keys = Deno.env.get("SUPABASE_SECRET_KEYS");
