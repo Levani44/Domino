@@ -8,4 +8,5 @@ Four-player domino with Georgian house rules, on four phones or alone against th
 - `people.js` names, standings, archive (server); `league.js`, `league.css` their screens. Only the owner can reset; the server checks it.
 - Try it here: `node tests/dev.js`, then `node tests/four.js` (needs Playwright). `tests/fakerest.js` stands in for Supabase when running the real function.
 - Check names and standings: `node tests/league.js`
+- Check that the deal is even: `node tests/deal.js`
 - Check the rules: `node tests/test.js 60`, the end-of-hand search: `node tests/ex.js`

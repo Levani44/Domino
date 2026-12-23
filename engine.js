@@ -23,9 +23,16 @@
   const has = (t, v) => t[0] === v || t[1] === v;
 
   function fullSet() { const s = []; for (let a = 6; a >= 0; a--) for (let b = a; b >= 0; b--) s.push([a, b]); return s; }
+  // A whole number below n, each equally likely, from the system's cryptographic randomness. Values that would favour some numbers are thrown away.
+  function below(n) {
+    const box = new Uint32Array(1), top = Math.floor(4294967296 / n) * n;
+    do crypto.getRandomValues(box); while (box[0] >= top);
+    return box[0] % n;
+  }
+  // Every one of the possible deals is equally likely, and the first one is always used. `rng` is for repeatable tests only.
   function deal(rng) {
     const s = fullSet();
-    for (let i = s.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [s[i], s[j]] = [s[j], s[i]]; }
+    for (let i = s.length - 1; i > 0; i--) { const j = rng ? Math.floor(rng() * (i + 1)) : below(i + 1); [s[i], s[j]] = [s[j], s[i]]; }
     return [0, 1, 2, 3].map(k => s.slice(k * 7, k * 7 + 7).sort((x, y) => y[0] - x[0] || y[1] - x[1]));
   }
 
@@ -34,7 +41,7 @@
     startHand(g, rng); return g;
   }
   function startHand(g, rng, dealt) {
-    const hands = dealt || deal(rng || Math.random);
+    const hands = dealt || deal(rng);
     const must66 = g.nextStarter === null;
     const starter = must66 ? hands.findIndex(h => h.some(t => t[0] === 6 && t[1] === 6)) : g.nextStarter;
     g.handNo++;
@@ -191,6 +198,6 @@
     }
     return best;
   }
-  const api = { VERSION, DEFAULTS, team, pips, same, up5, newGame, startHand, moves, legal, endsSum, play, playOn, claim, pass, simpleMove, put, armsOpen };
+  const api = { VERSION, DEFAULTS, team, pips, same, up5, newGame, startHand, moves, legal, endsSum, play, playOn, claim, pass, simpleMove, put, armsOpen, below };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Domino = api;
 })(globalThis);

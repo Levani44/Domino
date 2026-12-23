@@ -2,7 +2,6 @@
 (function (root) {
   const node = typeof module !== 'undefined' && module.exports, Room = node ? require('./room.js') : root.Room, People = node ? require('./people.js') : root.People;
   const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', bytes = n => crypto.getRandomValues(new Uint8Array(n));
-  const rng = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
   const sha = async t => t ? [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(t))))].map(b => b.toString(16).padStart(2, '0')).join('') : null;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const HOLD = 20000, TICK = 700, BOT_WAIT = 1300;
@@ -45,7 +44,7 @@
     if (q.a === 'join') { const r = await People.named(store, hash, q.name); if (r.error) return r; q.player = r.player; }
     for (let i = 0; i < 4; i++) {
       const row = await store.get(code); if (!row) return { error: 'ეს მაგიდა ვერ ვიპოვე.', gone: true };
-      let rows; try { rows = Room.act(row.state, hash, q, rng); } catch (e) { if (e.user) return { error: e.message }; throw e; }
+      let rows; try { rows = Room.act(row.state, hash, q); } catch (e) { if (e.user) return { error: e.message }; throw e; }
       if (await store.put(code, row.v, row.state)) { if (rows.length) await store.log(rows); return { v: row.v + 1, ...Room.view(row.state, hash, q.n, q.player && q.player.id) }; }
     }
     return { error: 'ვერ გაიგზავნა, სცადე თავიდან.' };
