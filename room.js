@@ -7,15 +7,17 @@
   const fail = m => { throw Object.assign(Error(m), { user: true }); };
   const copy = x => JSON.parse(JSON.stringify(x));
 
+  // The rules a table may choose; the rest, such as 355 itself, is fixed, because results go to the standings.
+  const OPEN_RULES = ['fiveRule', 'redealPartnerCounts', 'redealKeepsPoints', 'redealSameStarter', 'blockedExtraHand', 'win35Double', 'falsePassPenalty'];
   const create = (code, hash) => ({ code, host: hash, seats: [null, null, null, null], rules: {}, claim: false, g: null, ev: [], n: 0 });
   // A new game: who sat down for it is fixed here, so leaving halfway does not dodge a loss.
-  const begin = (r, rules, rng) => { r.g = D.newGame(rules, rng); r.gid = crypto.randomUUID(); r.roster = r.seats.map(s => s && !s.bot && s.pid || null); r.counted = false; };
+  const begin = (r, rules) => { r.g = D.newGame(rules); r.gid = crypto.randomUUID(); r.roster = r.seats.map(s => s && !s.bot && s.pid || null); r.counted = false; };
   // The first time a game is won it goes to `results`, which the server empties into the standings.
   const count = r => { if (!r.g.over || !r.gid || r.counted) return; r.counted = true; (r.results = r.results || []).push({ id: r.gid, code: r.code, roster: r.roster, win: r.g.over.win, double: !!r.g.over.double, by35: !!r.g.over.by35 }); };
   const seatOf = (r, hash) => hash ? r.seats.findIndex(s => s && s.hash === hash) : -1;
 
   // Applies one request. Returns records to keep (finished hands, marked mistakes). Throws with .user for a refusal to show.
-  function act(r, hash, q, rng) {
+  function act(r, hash, q) {
     const me = seatOf(r, hash), host = r.host === hash, g = r.g, out = [];
     const rec = (kind, more) => out.push({ kind, data: { ...more, code: r.code, names: r.seats.map(s => s && s.name), claim: r.claim, handNo: g.handNo, rules: g.rules, before: g.hand.before, scores: g.scores,
       starter: g.hand.starter, must66: g.hand.must66, deal: g.hand.deal, log: copy(g.hand.log), over: g.hand.over } });
@@ -34,11 +36,11 @@
       case 'leave': if (me >= 0) r.seats[me] = g ? { name: 'ტვინი ' + (me + 1), bot: true } : null; break;
       case 'bot': { hostOnly(); const s = seat(); r.seats[s] = { name: 'ტვინი ' + (s + 1), bot: true }; break; }
       case 'free': { hostOnly(); r.seats[seat()] = null; break; }
-      case 'start': hostOnly(); if (g) fail('თამაში უკვე მიდის.'); if (r.seats.some(s => !s)) fail('ოთხივე ადგილი უნდა შეივსოს.'); begin(r, r.rules, rng); r.n++; break;
+      case 'start': hostOnly(); if (g) fail('თამაში უკვე მიდის.'); if (r.seats.some(s => !s)) fail('ოთხივე ადგილი უნდა შეივსოს.'); begin(r, r.rules); r.n++; break;
       case 'rule': {
         hostOnly();
         if (q.id === 'claim') { r.claim = !!q.v; break; }
-        if (!Object.hasOwn(D.DEFAULTS, q.id) || typeof q.v !== typeof D.DEFAULTS[q.id]) fail('ასეთი წესი არ არის.');
+        if (!OPEN_RULES.includes(q.id) || typeof q.v !== typeof D.DEFAULTS[q.id]) fail('ასეთი წესი არ არის.');
         r.rules[q.id] = q.v; if (g) g.rules[q.id] = q.v; break;
       }
       case 'play': {
@@ -53,7 +55,7 @@
       case 'claim': seated(); if (!g.hand.pending || g.hand.pending.seat !== me) fail('ახლა ქულას შენ არ ამბობ.'); push(D.claim(g, Math.max(0, Math.min(60, Number(q.said) || 0)))); break;
       case 'pass': seated(); if (g.hand.over || g.hand.pending || g.hand.turn !== me || !g.hand.placed.length) fail('ახლა შენი სვლა არ არის.'); push(D.pass(g, me)); break;
       case 'next': seated(); if (!g.hand.over) break; // somebody else has already pressed it
-        if (g.over) begin(r, g.rules, rng); else D.startHand(g, rng); r.n++; break;
+        if (g.over) begin(r, g.rules); else D.startHand(g); r.n++; break;
       case 'playOn': seated(); D.playOn(g); r.n++; break;
       case 'flag': seated(); rec('flag', { what: String(q.kind || '').slice(0, 20), move: Number(q.move), note: String(q.note || '').slice(0, 2000), expected: q.expected == null ? null : Number(q.expected), by: me }); break;
       default: fail('ასეთი მოქმედება არ არის.');

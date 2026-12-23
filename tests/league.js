@@ -38,6 +38,7 @@ const settled = t => Promise.all([0, 1, 2, 3].map(() => ask(t.host, { a: 'wait',
   const t5 = await table({ 0: 1, 1: 2, 2: 3, 3: 4 }), row = store.rooms.get(t5.c), st = JSON.parse(row.s); st.g.won35 = { win: 0, double: false, by35: true }; row.s = JSON.stringify(st); let shown = false;
   for (let n = 0; n < 400; n++) { const g = JSON.parse(store.rooms.get(t5.c).s).g, h = g.hand; if (h.over && h.over.kind === 'win35') { shown = true; await settled(t5); await ok(1, { a: 'playOn', code: t5.c }); continue; } if (h.over && g.over) break; if (h.over) { await ok(1, { a: 'next', code: t5.c }); continue; } const m = D.simpleMove(g, h.turn); await ok(t5.people[h.turn], m ? { a: 'play', code: t5.c, t: m.t, end: m.end } : { a: 'pass', code: t5.c }); }
   await settled(t5); A(shown); A.equal(store.allGames.filter(g => g.code === t5.c).length, 1); A.equal(store.allGames.find(g => g.code === t5.c).by35, true);
+  await no(1, { a: 'rule', code: t5.c, id: 'target', v: 5 }); await ok(1, { a: 'rule', code: t5.c, id: 'win35Double', v: true });
   // only the owner: reset, hide, others' links
   for (const q of [{ a: 'reset', season: 1 }, { a: 'admin' }, { a: 'hide', id: store.allGames[0].id, v: true }, { a: 'link', id: m1.id }]) { await no(2, q); await no(8, q); }
   await store.addLink({ hash: await sha('a'.repeat(32)), player: null, admin: true, expires_at: new Date(Date.now() + 1e6).toISOString() });
