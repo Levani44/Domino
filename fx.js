@@ -17,6 +17,11 @@ function points(el, text, team) {
   layer.querySelectorAll('.got-pts').forEach(x => x.remove());
   p.className = 'got-pts t' + team; p.textContent = text; p.style.left = r.left + r.width / 2 + 'px'; p.style.top = r.top + r.height / 2 + 'px'; layer.append(p); setTimeout(() => p.remove(), 1500);
 }
+function party() { // the game is won: tiles rain for a moment
+  if (calm.matches || document.hidden) return; const box = document.createElement('div'); box.className = 'party';
+  box.innerHTML = Array.from({ length: 26 }, (_, i) => `<i style="left:${(i * 37 + 5) % 100}%;--d:${(i * 53) % 900}ms;--r:${(i * 97) % 360}deg;--s:${.6 + (i % 5) * .14}" class="c${i % 4}"></i>`).join('');
+  layer.append(box); setTimeout(() => box.remove(), 4200);
+}
 const TITLE = document.title;
 let was = null;
 // Called on every picture. `key` names the turn, null when it is not this player's. Returns true once for each new turn.
@@ -27,5 +32,5 @@ function turn(key, loud) {
   if (fresh && loud && navigator.vibrate) { try { navigator.vibrate([60, 60, 60]); } catch (e) {} }
   return fresh;
 }
-window.Fx = { knock, points, turn };
+window.Fx = { knock, points, party, turn };
 }
