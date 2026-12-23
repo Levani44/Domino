@@ -1,35 +1,74 @@
 <!DOCTYPE html>
 <html lang="ka"><head><meta charset="utf-8">
 <title>დომინო 355-მდე</title>
-<meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c3a40">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;800&display=swap">
 <link rel="stylesheet" href="style.css"></head><body>
-<header>
-  <div class="score" id="sc0"></div>
-  <div class="score" id="sc1"></div>
-  <nav>
-    <div class="seg" role="group" aria-label="ვინ თამაშობს"><button id="mSolo">ერთი მე ვარ</button><button id="mAll">ოთხივე მე ვარ</button></div>
-    <button id="bRules">წესები</button><button id="bNew">ახალი თამაში</button><button id="bOpen">ღია ქვები</button><button id="bSound">ხმა</button>
-  </nav>
-</header>
-<main>
-  <section id="table" aria-label="მაგიდა">
-    <div class="seat" id="seat2"></div><div class="seat side" id="seat1"></div>
-    <div id="board"><svg id="svg" role="img" aria-label="დადებული ქვები"></svg><div id="pop" aria-live="polite"></div><div id="over" hidden></div></div>
-    <div class="seat side" id="seat3"></div>
+<svg id="sprite" aria-hidden="true"><defs>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4M6 5c4-2.6 7 2.4 12 0v9c-5 2.4-8-2.6-12 0"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.500C10 4.8 7 4.3 3.5 4.500v13.500c3.5-.2 6.5.3 8.5 2 2-1.7 5-2.2 8.5-2V4.500C17 4.3 14 4.8 12 6.500zM12 6.500V20"/></symbol>
+<symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.5 9.500zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.5 9.500zM16 9.500l5 5M21 9.500l-5 5"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M8.5 5L4 9.5 8.5 14M4.5 9.500H14a5.2 5.2 0 0 1 0 10.500H9"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-phones" viewBox="0 0 24 24"><rect x="3.5" y="4" width="8" height="14" rx="2"/><path d="M14.5 7H18a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-4a2 2 0 0 1-1.7-1M6.8 15.200h1.4"/></symbol>
+<symbol id="i-cup" viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.500c0 3.5 1.2 5 4 5.200M17 6h3.500c0 3.5-1.2 5-4 5.200M12 15v5M8 20h8"/></symbol>
+<symbol id="i-people" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.7-4 3.5-6 7.5-6s6.8 2 7.5 6"/></symbol>
+<symbol id="i-archive" viewBox="0 0 24 24"><path d="M3.5 4.500h17v4.500h-17zM5 9v10.500h14V9M10 13h4"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 6.500h15M9 6.500V4h6v2.500M6.5 6.500l1 13.500h9l1-13.500M10 10.500v6M14 10.500v6"/></symbol>
+<symbol id="i-new" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.400M19.5 3.500v4.200h-4.2"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12c2.3-4.3 5.5-6.5 9.5-6.500s7.2 2.2 9.5 6.500c-2.3 4.3-5.5 6.5-9.5 6.500S4.8 16.3 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-knock" viewBox="0 0 48 48"><path d="M14 27h20v17H14z" fill="#d9a27c"/><rect x="5" y="9" width="10.5" height="20" rx="5" fill="#f3c6a2"/><rect x="14.5" y="6" width="10.5" height="22" rx="5" fill="#f3c6a2"/><rect x="24" y="7" width="10.5" height="21" rx="5" fill="#f3c6a2"/><rect x="33" y="11" width="9.5" height="18" rx="4.7" fill="#f3c6a2"/><path d="M5 23h37.500v5c0 6-4 10-10 10H16C9 38 5 34 5 28z" fill="#f3c6a2"/><path d="M15 11v12M24.5 9v14M33.7 11v12" stroke="#a86f4c" stroke-width="1.6" fill="none"/><path d="M6 25.500c7-3.5 15-3.5 20 0 3 2.3 2 6.5-2 6.5-5 0-8 .5-11 2" fill="#eab48d" stroke="#a86f4c" stroke-width="1.6"/></symbol>
+</defs></svg>
+<div id="side">
+  <header>
+    <div id="where"></div>
+    <nav>
+      <button class="icon" id="bFlag" aria-label="ეს ასე არ არის" title="ეს ასე არ არის"><svg class="ic"><use href="#i-flag"/></svg></button>
+      <button class="icon" id="bRules" aria-label="წესები" title="წესები"><svg class="ic"><use href="#i-book"/></svg></button>
+      <button class="icon" id="bSound" aria-label="ხმა" title="ხმა"><svg class="ic"><use href="#i-sound"/></svg></button>
+      <button class="icon" id="bMenu" aria-label="მენიუ" title="მენიუ" aria-haspopup="dialog"><svg class="ic"><use href="#i-menu"/></svg></button>
+    </nav>
+  </header>
+  <section id="score" aria-label="ანგარიში">
+    <div class="score t0" id="sc0"><span></span><b>0</b></div>
+    <div class="score t1" id="sc1"><span></span><b>0</b></div>
+    <div id="abacus" aria-hidden="true"></div>
   </section>
   <aside><h2>ამ ხელის სვლები</h2><ol id="log"></ol></aside>
+</div>
+<main>
+  <section id="table" aria-label="მაგიდა">
+    <div id="glow" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="seat side" id="seat1"></div><div class="seat" id="seat2"></div><div class="seat side" id="seat3"></div>
+    <div id="board"><svg id="svg" role="img" aria-label="დადებული ქვები"></svg><div id="pop" aria-live="polite"></div><div id="over" hidden></div></div>
+  </section>
 </main>
 <footer>
-  <div id="msg" aria-live="polite"></div>
   <div id="hand"></div>
-  <div class="acts"><button id="bPass">პასი</button><button id="bUndo">უკან</button><button id="bFlag" class="hot">ეს ასე არ არის</button></div>
+  <button id="bUndo" class="icon" aria-label="უკან" title="უკან"><svg class="ic"><use href="#i-undo"/></svg></button>
+  <div id="msg" aria-live="polite"></div>
+  <button id="bPass">პასი</button>
 </footer>
 
-<dialog id="dRules"><form method="dialog"><button class="x" aria-label="დახურვა">დახურვა</button></form>
+<dialog id="dMenu" aria-labelledby="hMenu"><form method="dialog"><button class="icon x" aria-label="დახურვა"><svg class="ic"><use href="#i-close"/></svg></button></form>
+  <h2 id="hMenu">მენიუ</h2>
+  <div id="menuGame">
+    <button class="item" id="bNet"><svg class="ic"><use href="#i-phones"/></svg><span>ოთხი ტელეფონით</span></button>
+    <button class="item" id="bLeague"><svg class="ic"><use href="#i-cup"/></svg><span>ცხრილი</span></button>
+    <button class="item" id="bName"><svg class="ic"><use href="#i-people"/></svg><span>ჩემი სახელი</span></button>
+  </div>
+  <div id="menuPractice"><h3>ვარჯიში ამ მოწყობილობაზე</h3>
+    <div class="seg" role="group" aria-label="ვინ თამაშობს"><button id="mSolo">ერთი მე ვარ</button><button id="mAll">ოთხივე მე ვარ</button></div>
+    <button class="item" id="bOpen"><svg class="ic"><use href="#i-eye"/></svg><span>ღია ქვები</span></button>
+    <button class="item" id="bNew"><svg class="ic"><use href="#i-new"/></svg><span>ახალი თამაში</span></button>
+  </div></dialog>
+
+<dialog id="dRules"><form method="dialog"><button class="icon x" aria-label="დახურვა"><svg class="ic"><use href="#i-close"/></svg></button></form>
   <h2>თამაშის წესები</h2><p>სადაც ასარჩევია, ის წესი ჯერ დაზუსტებული არ არის. აირჩიე, როგორც თქვენთან თამაშობენ, და თამაში ეგრევე ისე გაგრძელდება.</p><ol id="rules"></ol></dialog>
 
-<dialog id="dFlag"><h2>რა არის არასწორი?</h2>
+<dialog id="dFlag"><h2>ეს ასე არ არის</h2>
   <label for="fMove">რომელ სვლაზე</label><select id="fMove"></select>
   <div class="chips" id="fKind"></div>
   <div id="fPtsRow" hidden><label for="fPts">რამდენი უნდა ყოფილიყო</label><input id="fPts" type="number" inputmode="numeric" min="0" step="5"></div>
@@ -37,5 +76,5 @@
   <p class="small">მაგიდა, ოთხივე ხელი და ყველა სვლა ავტომატურად მიჰყვება.</p>
   <div class="acts"><button id="fCancel">გაუქმება</button><button id="fSave" class="hot">შენახვა</button></div>
   <div id="flags"></div></dialog>
-<script src="engine.js"></script><script src="bot.js"></script><script src="layout.js"></script><script src="config.js"></script><script src="app.js"></script><script src="net.js"></script>
+<script src="engine.js"></script><script src="bot.js"></script><script src="layout.js"></script><script src="config.js"></script><script src="abacus.js"></script><script src="fx.js"></script><script src="app.js"></script><script src="net.js"></script>
 </body></html>

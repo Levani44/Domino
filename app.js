@@ -34,6 +34,9 @@ function tone(f, at, len, type = 'triangle', vol = .2, to) {
 }
 const sfx = {
   click() { tone(900, 0, .035, 'square', .1); tone(240, .01, .06, 'triangle', .3); },
+  bead() { tone(1250, 0, .025, 'square', .05); tone(520, .005, .04, 'triangle', .12); },
+  knock() { [0, .3].forEach(t => { tone(190, t, .09, 'sine', .55, 80); tone(620, t, .025, 'square', .09); }); },
+  turn() { tone(587, 0, .12, 'triangle', .16); tone(880, .12, .2, 'triangle', .16); },
   score() { tone(660, 0, .12); tone(990, .1, .22); },
   warn() { tone(330, 0, .16, 'square', .1); tone(247, .18, .3, 'square', .1); },
   win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .14, .24)); },
@@ -47,9 +50,9 @@ const sfx = {
 const PIP = { 0: [], 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, 1], [-1, 1], [1, -1]],
   5: [[-1, -1], [1, 1], [-1, 1], [1, -1], [0, 0]], 6: [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]] };
 const dots = (n, x, y, flip) => PIP[n].map(([a, b]) => `<circle cx="${x + (flip ? b : a) * .25}" cy="${y + (flip ? a : b) * .25}" r=".095" fill="#1d2526"/>`).join('');
-function tileArt(r, halves, vals, cls = '') { // r in units, halves = centres of the two numbers
+function tileArt(r, halves, vals, cls = '', style = '') { // r in units, halves = centres of the two numbers
   const wide = r.w > r.h, cx = r.x + r.w / 2, cy = r.y + r.h / 2, g = .03;
-  return `<g class="${cls}"><rect x="${r.x + g}" y="${r.y + g + .1}" width="${r.w - 2 * g}" height="${r.h - 2 * g}" rx=".17" fill="#062a2f" opacity=".55"/>
+  return `<g class="${cls}" style="${style}"><rect x="${r.x + g}" y="${r.y + g + .1}" width="${r.w - 2 * g}" height="${r.h - 2 * g}" rx=".17" fill="#062a2f" opacity=".55"/>
   <rect x="${r.x + g}" y="${r.y + g}" width="${r.w - 2 * g}" height="${r.h - 2 * g}" rx=".17" fill="#d9c9a0"/><rect x="${r.x + g}" y="${r.y + g}" width="${r.w - 2 * g}" height="${r.h - 2 * g - .07}" rx=".16" fill="#fbf4e1"/>
   <path d="${wide ? `M${cx} ${cy - .36}V${cy + .33}` : `M${cx - .36} ${cy}H${cx + .36}`}" stroke="#8f8262" stroke-width=".04"/><circle cx="${cx}" cy="${cy}" r=".07" fill="#c08a2e"/>
   ${dots(vals[0], ...halves[0], wide)}${dots(vals[1], ...halves[1], wide)}</g>`;
@@ -59,17 +62,11 @@ function tileSVG(t, wide, back) {
   if (back) return `<svg ${box} aria-hidden="true"><rect x=".03" y=".03" width="${r.w - .06}" height="${r.h - .03}" rx=".17" fill="#d9c9a0"/><rect x=".03" y=".03" width="${r.w - .06}" height="${r.h - .13}" rx=".17" fill="#f3e8c9"/></svg>`;
   return `<svg ${box} aria-hidden="true">${tileArt(r, wide ? [[.5, .5], [1.5, .5]] : [[.5, .5], [.5, 1.5]], t)}</svg>`;
 }
-function abacus(n, c) { // rods: hundreds, tens, fives
-  const rods = [[Math.floor(n / 100), 5], [Math.floor(n % 100 / 10), 10], [n % 10 / 5, 2]];
-  return `<svg viewBox="0 0 128 46" aria-hidden="true"><rect x="1.5" y="1.5" width="125" height="43" rx="4" fill="#082a2f" stroke="#b9793c" stroke-width="3"/>` + rods.map(([k, m], y) => {
-    const cy = 10 + y * 13; let s = `<path d="M3 ${cy}H125" stroke="#d9c9a0" stroke-width="1.5"/>`;
-    for (let i = 0; i < m; i++) { const on = i < k, x = on ? 9 + i * 7.4 : 119 - (m - 1 - i) * 7.4; s += `<ellipse cx="${x}" cy="${cy}" rx="3.3" ry="5.4" fill="${on ? c : '#7d9a97'}"/>`; } return s;
-  }).join('') + '</svg>';
-}
-
 /* ---------- render ---------- */
 function bounds() { const r = $('board').getBoundingClientRect(), a = Math.min(1.9, Math.max(.62, (r.width || 3) / (r.height || 2))); return { w: Math.sqrt(440 * a), h: Math.sqrt(440 / a) }; }
 const dockSeat = () => net ? Math.max(0, net.me) : S.mode === 'all' ? S.g.hand.turn : 0;
+const strip = matchMedia('(max-width:760px),(max-height:560px)'); // small screens: the others sit in one row above the table
+const place = s => { const k = (s - (net || S.mode === 'all' ? dockSeat() : 0) + 4) % 4; return k ? $('seat' + k) : $('hand'); };
 function lastAct(s) {
   const l = S.g.hand.log.filter(x => x.s === s && !x.falsePass).pop(); if (!l) return '';
   return l.pass ? 'პასი' : l.pts ? '+' + l.pts : '';
@@ -77,30 +74,44 @@ function lastAct(s) {
 function render() {
   const g = S.g, h = g.hand, dock = dockSeat(), mine = !h.over && !h.pending && human(h.turn) && !(net && net.busy);
   for (const t of [0, 1]) {
-    $('sc' + t).innerHTML = `<b>${g.scores[t]}</b>${abacus(g.scores[t], t ? '#8fd3ff' : '#ff7a5c')}<span>${teamName(t)}</span>`;
-    $('sc' + t).classList.toggle('turn', !h.over && D.team(h.turn) === t);
+    const sc = $('sc' + t); sc.firstElementChild.textContent = teamName(t); Abacus.set(t, g.scores[t]);
   }
+  $('where').innerHTML = `<b>ხელი ${g.handNo + (h.over && h.over.kind === 'redeal' ? 1 : 0)}</b><span>${g.rules.target}-მდე</span>`;
   $('mSolo').className = S.mode === 'solo' ? 'on' : ''; $('mAll').className = S.mode === 'all' ? 'on' : '';
-  $('bOpen').className = S.open ? 'on' : ''; $('bOpen').setAttribute('aria-pressed', S.open);
-  $('bSound').textContent = S.sound ? 'ხმა ჩართულია' : 'ხმა გამორთულია';
+  $('bOpen').classList.toggle('on', S.open); $('bOpen').setAttribute('aria-pressed', S.open);
+  $('bSound').querySelector('use').setAttribute('href', S.sound ? '#i-sound' : '#i-mute'); $('bSound').setAttribute('aria-pressed', S.sound); $('bSound').title = S.sound ? 'ხმა ჩართულია' : 'ხმა გამორთულია';
   // the three edges show the other players, seen from the seat at the bottom
   const base = net || S.mode === 'all' ? dock : 0;
   for (const k of [1, 2, 3]) {
-    const s = (base + k) % 4, wide = k !== 2, el = $('seat' + k);
-    el.classList.toggle('now', !h.over && h.turn === s);
-    el.innerHTML = `<span class="nm">${name(s)}</span><span class="ts">${h.hands[s].map(t => tileSVG(t, wide, !t || (!S.open && !h.over))).join('')}</span><span class="act">${lastAct(s)}</span>`;
+    const s = (base + k) % 4, wide = k !== 2 && !strip.matches, el = $('seat' + k);
+    el.classList.toggle('now', !h.over && h.turn === s); el.classList.toggle('t1', D.team(s) === 1);
+    const act = lastAct(s);
+    el.innerHTML = `<span class="nm">${name(s)}</span><span class="ts">${h.hands[s].map(t => tileSVG(t, wide, !t || (!S.open && !h.over))).join('')}</span><span class="act${act === 'პასი' ? ' p' : ''}">${act}</span>`;
   }
+  [...$('glow').children].forEach((x, k) => x.classList.toggle('on', !h.over && (base + k) % 4 === h.turn));
+  const my = !h.over && !h.pending && human(h.turn) && h.turn === dock; // stays on while a move is being sent
+  if (Fx.turn(my ? g.handNo + ':' + h.log.filter(l => !l.falsePass).length : null, !!net) && net) sfx.turn();
   drawBoard(mine);
+  const fits = mine ? D.moves(g, dock) : [];
   const legal = mine ? D.legal(g, dock) : [];
-  $('hand').innerHTML = h.hands[dock].map((t, i) => `<button data-i="${i}" class="${sel && D.same(sel, t) ? 'sel' : ''}" aria-label="${t ? T(t) : 'დახურული ქვა'}">${tileSVG(t, false, !t)}</button>`).join('');
+  $('hand').innerHTML = h.hands[dock].map((t, i) => `<button data-i="${i}" class="${sel && D.same(sel, t) ? 'sel' : mine && !fits.some(m => D.same(m.t, t)) ? 'no' : ''}" aria-label="${t ? T(t) : 'დახურული ქვა'}">${tileSVG(t, false, !t)}</button>`).join('');
   $('bPass').disabled = !mine || !h.placed.length; $('bPass').className = mine && h.placed.length && !legal.length ? 'need' : '';
   $('bUndo').disabled = !undo.length;
   message(mine, legal);
   $('log').innerHTML = h.log.map(l => `<li><span>${name(l.s)}</span><span>${l.t ? T(l.t) : l.pass ? 'პასი' : 'ტყუილი პასი'}</span><b>${l.pts ? '+' + l.pts : ''}</b></li>`).reverse().join('') || '<li>ჯერ არავის დაუდია.</li>';
   overlay(); keep();
 }
+// The picture widens smoothly when the line of tiles grows.
+let vb = null, vbTo = '', raf = 0;
+function zoom(to) {
+  if (to.join() === vbTo) return; vbTo = to.join(); cancelAnimationFrame(raf); const put = v => { vb = v; $('svg').setAttribute('viewBox', v.map(x => x.toFixed(3)).join(' ')); };
+  if (!vb || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return put(to);
+  const a = vb, t0 = performance.now(), go = t => { const k = Math.min(1, Math.max(0, (t - t0) / 300)), e = 1 - (1 - k) ** 3; put(a.map((x, i) => x + (to[i] - x) * e)); if (k < 1) raf = requestAnimationFrame(go); }; raf = requestAnimationFrame(go);
+}
 function drawBoard(mine) {
   const h = S.g.hand, B = bounds(), lay = L.build(h, B), n = h.placed.length;
+  const by = n ? (h.placed[n - 1].by - (net || S.mode === 'all' ? dockSeat() : 0) + 4) % 4 : 0; // the new tile slides in from its player's side
+  const from = `--dx:${[0, -4, 0, 4][by]}px;--dy:${[4, 0, -4, 0][by]}px`;
   let gh = '', rects = lay.tiles.map(t => t.r);
   if (mine && sel) {
     const fits = D.moves(S.g, h.turn).filter(m => D.same(m.t, sel) && (!m.why || showBad));
@@ -112,40 +123,43 @@ function drawBoard(mine) {
   }
   let x0 = -7, x1 = 7, y0 = -4, y1 = 4;
   for (const r of rects) { x0 = Math.min(x0, r.x - .7); x1 = Math.max(x1, r.x + r.w + .7); y0 = Math.min(y0, r.y - .7); y1 = Math.max(y1, r.y + r.h + .7); }
-  $('svg').setAttribute('viewBox', `${x0} ${y0} ${x1 - x0} ${y1 - y0}`);
-  $('svg').innerHTML = lay.tiles.map((t, i) => tileArt(t.r, t.halves, t.vals, i === n - 1 && seen !== n ? 'new' : '')).join('')
+  zoom([x0, y0, x1 - x0, y1 - y0]);
+  $('svg').innerHTML = lay.tiles.map((t, i) => tileArt(t.r, t.halves, t.vals, i === n - 1 && seen !== n ? 'new' : '', i === n - 1 ? from : '')).join('')
     + (n ? (r => `<rect x="${r.x - .08}" y="${r.y - .08}" width="${r.w + .16}" height="${r.h + .16}" rx=".24" fill="none" stroke="#ffd166" stroke-width=".07"/>`)(lay.tiles[n - 1].r) : '') + gh;
   seen = n;
 }
 function message(mine, legal) {
-  const g = S.g, h = g.hand, el = $('msg');
+  const g = S.g, h = g.hand, el = $('msg'); el.className = '';
   if (h.pending && !human(h.pending.seat) && net) { el.textContent = name(h.pending.seat) + ' ქულას ამბობს…'; return; }
   if (h.pending) {
-    el.innerHTML = `<span>${name(h.pending.seat)}: რამდენი ქულაა?</span>` + [0, 5, 10, 15, 20, 25, 30, 35].map(n => `<button data-say="${n}">${n || 'არაფერი'}</button>`).join(''); return;
+    el.className = 'say'; el.innerHTML = `<span>${name(h.pending.seat)}: რამდენი ქულაა?</span>` + [0, 5, 10, 15, 20, 25, 30, 35].map(n => `<button data-say="${n}">${n || 'არაფერი'}</button>`).join(''); return;
   }
-  if (note) { el.innerHTML = `<span>${esc(note.text)}</span>${note.act ? `<button data-act="1">${esc(note.act)}</button>` : ''}`; return; }
+  if (note) { if (note.act) el.className = 'wide'; el.innerHTML = `<span>${esc(note.text)}</span>${note.act ? `<button data-act="1">${esc(note.act)}</button>` : ''}`; return; }
   if (h.over) { el.textContent = ''; return; }
   if (!mine) { el.textContent = net && net.busy ? 'იგზავნება…' : name(h.turn) + ' ფიქრობს…'; return; }
   const who = !net && S.mode === 'all' ? name(h.turn) + ': ' : '', cap = t => who + t;
-  el.textContent = sel ? 'აირჩიე, სად დადო.' : !h.placed.length ? (h.must66 ? cap('6:6-ით იწყებ.') : cap('სტავკა ხარ, დაიწყე ნებისმიერი ქვით.')) : legal.length ? cap('შენი სვლაა.') : cap('შესაფერისი ქვა არ გაქვს, თქვი პასი.');
+  el.className = sel || (h.placed.length && legal.length) ? 'go' : 'go long';
+  el.textContent = sel ? 'აირჩიე, სად დადო.' : !h.placed.length ? (h.must66 ? cap('6:6-ით იწყებ.') : cap('სტავკა ხარ, დაიწყე ნებისმიერი ქვით.')) : legal.length ? cap('შენი სვლაა.') : cap('დასადები ქვა არ გაქვს, თქვი პასი.');
 }
+let card = '';
 function overlay() {
-  const g = S.g, h = g.hand, o = h.over, el = $('over'); el.hidden = !o; document.body.classList.toggle('done', !!o); if (!o) return;
+  const g = S.g, h = g.hand, o = h.over, el = $('over'); el.hidden = !o; document.body.classList.toggle('done', !!o); if (!o) { el.innerHTML = card = ''; return; }
+  const show = html => { if (html !== card) el.innerHTML = card = html; };
   if (o.kind === 'redeal') {
-    el.innerHTML = `<div class="card"><h2>მორევა</h2><p>${name(h.starter)}: ${o.v}:${o.v}. მეტოქეებს ${o.v}-იანი არ ჰყავთ, ამიტომ ხელი თავიდან რიგდება.</p><button class="go" data-next="1">თავიდან დარიგება</button></div>`; return;
+    show(`<div class="card"><h2>მორევა</h2><p>${name(h.starter)}: ${o.v}:${o.v}. მეტოქეებს ${o.v}-იანი არ ჰყავთ, ამიტომ ხელი თავიდან რიგდება.</p><button class="go" data-next="1">თავიდან დარიგება</button></div>`); return;
   }
   const wait = net && net.me < 0 ? ' disabled' : '';
   if (o.kind === 'win35') {
-    el.innerHTML = `<div class="card"><h2>35! პარტია მოგებულია</h2><p>${name(o.seat)} ერთ დადებაზე 35 დაწერა. <strong>მოიგო: ${teamName(o.win)}.</strong>${g.over && g.over.double ? ' ორმაგი წაგებაა.' : ''}</p>
-    <button class="go" data-next="1"${wait}>ახალი თამაში</button><button class="go plain" data-on="1"${wait}>ხელი ბოლომდე ვითამაშოთ</button></div>`; return;
+    show(`<div class="card"><h2>35! პარტია მოგებულია</h2><p>${name(o.seat)} ერთ დადებაზე 35 დაწერა. <strong>მოიგო: ${teamName(o.win)}.</strong>${g.over && g.over.double ? ' ორმაგი წაგებაა.' : ''}</p>
+    <button class="go" data-next="1"${wait}>ახალი თამაში</button><button class="go plain" data-on="1"${wait}>ხელი ბოლომდე ვითამაშოთ</button></div>`); return;
   }
   const head = g.over ? (g.over.double ? 'ორმაგი წაგება!' : 'თამაში დასრულდა') : o.kind === 'out' ? 'ხელი მორჩა' : 'თამაში დაიკეტა';
   const why = o.kind === 'out' ? `პირველი მორჩა: ${name(o.seat)}.` : `დამკეტავი: ${name(o.seat)}. დარჩენილი ქვები: ${o.sums[0]} და ${o.sums[1]}.`;
   const pts = o.win === null ? 'ტოლია, არავინ იწერს.' : `${teamName(o.win)}: +${o.pts} (მეტოქეს დარჩა ${o.sums[1 - o.win]}).`;
   const end = g.over ? `<p><strong>მოიგო: ${teamName(g.over.win)}, ${g.over.by35 ? '35 ერთ დადებაზე' : g.scores[g.over.win] + ':' + g.scores[1 - g.over.win]}.</strong>${g.over.double ? ` წაგებულმა ${g.rules.doubleLossBelow} ვერ დააგროვა.` : ''}</p>`
     : Math.max(...g.scores) >= g.rules.target ? `<p><strong>${g.rules.target} შესრულდა, მაგრამ კიდევ ერთი ხელი თამაშდება.</strong></p>` : '';
-  el.innerHTML = `<div class="card"><h2>${head}</h2><p>${why} ${pts}</p>${end}${[0, 1, 2, 3].map(s => `<div class="row"><b>${name(s)}</b>${h.hands[s].map(t => tileSVG(t)).join('') || 'მორჩა'}<span>${o.left[s] || ''}</span></div>`).join('')}
-  <button class="go" data-next="1"${wait}>${g.over ? 'ახალი თამაში' : 'შემდეგი ხელი, სტავკა: ' + name(o.next)}</button></div>`;
+  show(`<div class="card"><h2>${head}</h2><p>${why} ${pts}</p>${end}${[0, 1, 2, 3].map(s => `<div class="row"><b>${name(s)}</b>${h.hands[s].map(t => tileSVG(t)).join('') || 'მორჩა'}<span>${o.left[s] || ''}</span></div>`).join('')}
+  <button class="go" data-next="1"${wait}>${g.over ? 'ახალი თამაში' : 'შემდეგი ხელი, სტავკა: ' + name(o.next)}</button></div>`);
 }
 function pop(text, warn) { $('pop').innerHTML = `<span class="${warn ? 'warn' : ''}">${esc(text)}</span>`; }
 
@@ -153,7 +167,9 @@ function pop(text, warn) { $('pop').innerHTML = `<span class="${warn ? 'warn' : 
 function snap() { if (net) return; undo.push(JSON.stringify({ g: S.g, handId: S.handId })); if (undo.length > 60) undo.shift(); }
 function after(ev) {
   sel = null; showBad = false; note = null;
+  let knocks = 0; const at = ev.filter(e => e.type === 'pass').map(e => place(e.seat)); // before the picture changes
   for (const e of ev) {
+    if (e.type === 'pass') { const el = at[knocks]; setTimeout(() => { Fx.knock(el, 'პასი'); sfx.knock(); }, 750 * knocks++); }
     if (e.type === 'place') sfx.click();
     if (e.type === 'score') { pop('+' + e.pts); sfx.score(); }
     if (e.type === 'missed') { setTimeout(() => pop(`${name(e.seat)}: ${e.pts} ქულა დაგეკარგა!`, true), e.pts ? 60 : 0); sfx.warn(); }
@@ -170,7 +186,7 @@ function tick() {
   timer = setTimeout(() => {
     const m = window.Bot.choose(S.g, h.turn, { worlds: 1500, ms: 600 });
     after(m ? D.play(S.g, h.turn, m.t, m.end) : D.pass(S.g, h.turn));
-  }, 500);
+  }, (S.g.hand.log[S.g.hand.log.length - 1] || {}).pass ? 1200 : 700); // time to see the knock
 }
 function doPlay(m) {
   if (net) { sel = null; showBad = false; note = null; return net.send({ a: 'play', t: m.t, end: m.end, force: !!m.why, note: m.why ? 'ჩვენთან ასე შეიძლება: ' + WHY[m.why](S.g.hand) : '' }); }
@@ -291,6 +307,10 @@ $('rules').onchange = e => { const id = e.target.dataset.r; if (!id) return; con
 $('bFlag').onclick = openFlag; $('fCancel').onclick = () => $('dFlag').close(); $('fSave').onclick = saveFlag; $('dFlag').onclose = tick; $('fMove').onchange = chips;
 $('fKind').onclick = e => { const b = e.target.closest('button'); if (b) { kind = b.dataset.k; chips(); } };
 $('flags').onclick = e => { if (e.target.id !== 'fCopy') return; navigator.clipboard.writeText(JSON.stringify(S.flags)).then(() => { e.target.textContent = 'დაკოპირდა'; }).catch(() => {}); };
+$('bMenu').onclick = () => $('dMenu').showModal();
+$('dMenu').addEventListener('click', e => { if (e.target === e.currentTarget || e.target.closest('#menuGame button, #bNew')) $('dMenu').close(); });
+strip.addEventListener('change', () => render());
+Abacus.mount($('abacus'), [0, 1].map(t => $('sc' + t).lastElementChild), () => sfx.bead());
 const ro = new ResizeObserver(() => drawBoard(!S.g.hand.over && !S.g.hand.pending && human(S.g.hand.turn))); ro.observe($('board'));
 seen = S.g.hand.placed.length; render(); tick();
 /* What net.js needs: put a shared table on the screen. ev = what has happened since the last picture. */

@@ -1,0 +1,24 @@
+/* What makes the table feel alive: a knock when somebody passes, a light on the side whose turn it is, a cue for the player it is. */
+{
+const layer = document.createElement('div'); layer.id = 'fx'; layer.setAttribute('aria-hidden', 'true'); document.body.append(layer);
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+// `el` is the player's place on the screen; `text` is what they say.
+function knock(el, text) {
+  if (!el || document.hidden) return; const r = el.getBoundingClientRect(), m = 74;
+  const x = Math.min(innerWidth - m, Math.max(m, r.left + r.width / 2)), y = Math.min(innerHeight - m, Math.max(m, r.top + r.height / 2));
+  const k = document.createElement('div'); k.className = 'knock'; k.style.left = x + 'px'; k.style.top = y + 'px';
+  k.innerHTML = '<i></i><i></i><svg><use href="#i-knock"/></svg><b></b>'; k.lastChild.textContent = text; layer.append(k); setTimeout(() => k.remove(), 1500);
+  if (calm.matches) return; const t = document.getElementById('table'); t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake');
+}
+const TITLE = document.title;
+let was = null;
+// Called on every picture. `key` names the turn, null when it is not this player's. Returns true once for each new turn.
+function turn(key, loud) {
+  document.body.classList.toggle('mine', key !== null);
+  if (loud) document.title = key !== null ? '● შენი სვლაა' : TITLE;
+  const fresh = key !== null && key !== was; was = key;
+  if (fresh && loud && navigator.vibrate) { try { navigator.vibrate([60, 60, 60]); } catch (e) {} }
+  return fresh;
+}
+window.Fx = { knock, turn };
+}

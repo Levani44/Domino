@@ -11,7 +11,6 @@ async function call(q, signal) {
 }
 App.store({ doc: path => ({ set: async data => { const r = await call({ a: 'log', col: path.split('/')[0], data }); if (r.error) throw Error(r.error); } }) });
 
-document.querySelector('nav').insertAdjacentHTML('afterbegin', '<button id="bNet">ოთხი ტელეფონით</button>');
 document.body.insertAdjacentHTML('beforeend', `<dialog id="dNet"><h2 id="nHead">ოთხი ტელეფონით</h2><div id="nBody"></div><p id="nErr" class="small" role="alert"></p></dialog>`);
 const box = $('dNet'), err = t => { $('nErr').textContent = t || ''; };
 
@@ -44,7 +43,7 @@ function show(s) {
   if (box.open && !box.dataset.stay) box.close();
   if (box.open) seats();
   paint(seen === null ? [] : s.ev.filter(e => e.n > seen).flatMap(e => e.ev));
-  $('bNet').textContent = 'მაგიდა ' + s.code;
+  $('bNet').querySelector('span').textContent = 'მაგიდა ' + s.code;
 }
 function seats() { lobby(); $('nBody').querySelectorAll('[data-n=start]').forEach(b => b.remove()); $('nBody').insertAdjacentHTML('beforeend', '<div class="acts"><button data-n="close" class="hot">თამაშში დაბრუნება</button></div>'); }
 
