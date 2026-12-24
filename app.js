@@ -180,7 +180,8 @@ function overlay() {
   const g = S.g, h = g.hand, o = h.over, el = $('over'); el.hidden = !o; document.body.classList.toggle('done', !!o); if (!o) { el.innerHTML = card = ''; return; }
   const show = html => { if (html !== card) el.innerHTML = card = html; };
   if (o.kind === 'redeal') {
-    show(`<div class="card"><h2>მორევა</h2><p>${name(h.starter)}: ${o.v}:${o.v}. მეტოქეებს ${o.v}-იანი არ ჰყავთ, ამიტომ ხელი თავიდან რიგდება.</p><button class="go" data-next="1">თავიდან დარიგება</button></div>`); return;
+    const why = o.doubles ? `${name(o.seat)}: ხელში ${o.doubles} წყვილია, ამიტომ ქვები ირევა და თავიდან რიგდება.` : `${name(h.starter)}: ${o.v}:${o.v}. მეტოქეებს ${o.v}-იანი არ ჰყავთ, ამიტომ ხელი თავიდან რიგდება.`;
+    show(`<div class="card"><h2>მორევა</h2><p>${why}</p><button class="go" data-next="1">თავიდან დარიგება</button></div>`); return;
   }
   const wait = net && net.me < 0 ? ' disabled' : '';
   if (o.kind === 'win35') {
@@ -302,6 +303,7 @@ function saveFlag() {
 const opt = (id, list) => ({ id, list });
 const RULES = [
   'თამაშობს 4 კაცი, წყვილები ერთმანეთის პირისპირ სხედან. თითოს 7 ქვა ურიგდება, ბაზარი არ რჩება.',
+  'თუ დარიგებისას ვინმეს 7 ქვიდან 5 ან მეტი წყვილი შეხვდა, ხელი ირევა და ქვები თავიდან რიგდება. სტავკა იგივე რჩება.',
   'პირველ ხელს 6:6 („დუშაში“) იწყებს. შემდეგი სვლები საათის ისრის მიმართულებით მიდის.',
   'შემდეგ ხელებს სტავკა ნებისმიერი ქვით იწყებს. სტავკა ის არის, ვინც წინა ხელში პირველი მორჩა.',
   'დაკეტილი ხელის მერე სტავკა დამკეტავია. თუ ბოლო ქვა წყვილი იყო, დამკეტავად მის წინა დამდები ითვლება. თუ ისიც წყვილი იყო, მაშინ კიდევ უფრო წინა, სანამ არაწყვილ ქვამდე არ მივალთ.',

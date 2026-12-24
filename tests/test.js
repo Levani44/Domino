@@ -25,6 +25,10 @@ A.equal(D.endsSum(h),8);let c=JSON.parse(JSON.stringify(h));D.put(c,0,[5,1],'0U'
 A(!D.moves(g,0).find(x=>D.same(x.t,[5,6])&&x.end==='3O').why);
 D.put(h,0,[5,0],'0U');D.put(h,0,[5,0],'0D');A(!D.moves(g,0).find(x=>D.same(x.t,[5,1])&&x.end==='3O').why);
 // redeal
+{const five=[[[6,6],[5,5],[4,4],[3,3],[2,2],[1,0],[2,0]],[[6,5],[6,4],[6,3],[6,2],[6,1],[6,0],[1,1]],[[5,4],[5,3],[5,2],[5,1],[5,0],[4,3],[0,0]],[[4,2],[4,1],[4,0],[3,2],[3,1],[3,0],[2,1]]],c=()=>JSON.parse(JSON.stringify(five));
+for(const st of [null,2]){g=D.newGame({redealDoubles:0});g.rules.redealDoubles=5;const no=g.handNo;g.scores=[40,60];g.nextStarter=st;D.startHand(g,null,c());A.deepEqual(g.hand.over,{kind:'redeal',seat:0,doubles:5,next:st});A.equal(g.handNo,no);A.deepEqual(g.scores,[40,60]);
+A.throws(()=>D.play(g,g.hand.turn,g.hand.hands[g.hand.turn][0],null));const f=c();[f[0][4],f[1][0]]=[f[1][0],f[0][4]];D.startHand(g,null,f);A.equal(g.hand.over,null);A.equal(g.handNo,no+1);A.equal(g.hand.starter,st??0)}
+const f=c();[f[0][5],f[1][6]]=[f[1][6],f[0][5]];delete g.rules.redealDoubles;D.startHand(g,null,f);A.equal(g.hand.over.doubles,6)}
 g=setup([[[3,3],[1,1]],[[6,4],[0,0]],[[3,2],[1,0]],[[5,5],[2,0]]],0);A.equal(P(g,[3,3],null).at(-1).type,'redeal');A.equal(g.nextStarter,0);
 g=setup([[[3,3],[1,1]],[[6,4],[0,0]],[[3,2],[1,0]],[[5,5],[2,0]]],0,{redealPartnerCounts:true});A.equal(P(g,[3,3],null).length,1);
 // out: 11 -> 15, double loss 200 yes, 205 no
