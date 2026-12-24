@@ -75,6 +75,14 @@ const store = {
   async rooms() { return (await db("domino_rooms?select=code,updated_at,seats:state->seats,scores:state->g->scores,hand:state->g->handNo&order=updated_at.desc&limit=50")).rows; },
   async delRoom(code: string) { await db(`domino_rooms?code=eq.${code}`, "DELETE", undefined, "return=minimal"); },
   async flags() { return (await db("domino_log?kind=eq.flag&select=id,created_at,code,note:data->>note,what:data->>what,kind2:data->>kind,expected:data->expected,names:data->names,by:data->by&order=id.desc&limit=50")).rows; },
+  // Short-lived messages with which two phones connect their voice. The columns are from_seat and to_seat because from and to are SQL words.
+  async lastVoice(code: string) { return (await db(`domino_voice?code=eq.${code}&select=id&order=id.desc&limit=1`)).rows[0]?.id ?? 0; },
+  async voice(code: string, seat: number, after: number) { return (await db(`domino_voice?code=eq.${code}&to_seat=eq.${seat}&id=gt.${after}&select=id,from:from_seat,data&order=id&limit=20`)).rows; },
+  async manyVoice(code: string) { return (await db(`domino_voice?code=eq.${code}&created_at=gt.${ago(6e4)}&select=id&limit=200`)).rows.length >= 200; },
+  async addVoice(rows: { code: string; from: number; to: number; data: unknown }[]) {
+    await db(`domino_voice?created_at=lt.${ago(3e5)}`, "DELETE", undefined, "return=minimal");
+    await db("domino_voice", "POST", rows.map((r) => ({ code: r.code, from_seat: r.from, to_seat: r.to, data: r.data })), "return=minimal");
+  },
   async setting(key: string) { return (await db(`domino_settings?key=eq.${key}&select=value`)).rows[0]?.value ?? null; },
   async saveSetting(key: string, value: unknown) { await db("domino_settings", "POST", { key, value }, "return=minimal,resolution=merge-duplicates"); },
   async hideGame(id: string, hidden: boolean) { await db(`domino_games?id=eq.${id}`, "PATCH", { hidden }, "return=minimal"); },

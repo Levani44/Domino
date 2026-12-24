@@ -45,3 +45,13 @@ create table if not exists public.domino_settings (key text primary key, value j
 alter table public.domino_settings enable row level security;
 revoke all on public.domino_settings from anon, authenticated;
 grant select, insert, update, delete on public.domino_settings to service_role;
+
+-- Messages with which two phones connect their voice. Gone after a few minutes; what is said never passes through here.
+create table if not exists public.domino_voice (
+  id bigint generated always as identity primary key, code text not null references public.domino_rooms on delete cascade,
+  from_seat smallint not null, to_seat smallint not null, data jsonb not null, created_at timestamptz not null default now());
+create index if not exists domino_voice_to on public.domino_voice (code, to_seat, id);
+create index if not exists domino_voice_age on public.domino_voice (created_at);
+alter table public.domino_voice enable row level security;
+revoke all on public.domino_voice from anon, authenticated;
+grant select, insert, update, delete on public.domino_voice to service_role;

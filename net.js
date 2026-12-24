@@ -5,7 +5,7 @@ const load = k => { try { return localStorage.getItem(k); } catch (e) { return n
 let token = load('domino-token'); if (!token) { token = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); save('domino-token', token); }
 let free = []; // names from the owner's list that nobody has taken yet
 const known = r => { if (r && r.free) free = r.free; if (r && r.me) save('domino-name', r.me.name); };
-let code = null, last = null, busy = false, run = 0, bad = 0;
+let code = null, last = null, busy = false, run = 0, bad = 0, heard = -1; // heard = the last voice message this phone has had
 
 async function call(q, signal) {
   const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ ...q, token, code }), signal });
@@ -46,6 +46,7 @@ function show(s) {
   const seen = last ? last.n : null; last = s; bad = 0; err('');
   if (!s.g) { lobby(); if (!box.open) box.showModal(); return; }
   if (box.open && !box.dataset.stay) box.close();
+  Voice.table(s.me, s.seats, msgs => call({ a: 'voice', msgs }).catch(() => {}));
   if (box.open) seats();
   paint(seen === null ? [] : s.ev.filter(e => e.n > seen).flatMap(e => e.ev));
   label('მაგიდა ' + s.code);
@@ -67,10 +68,10 @@ async function listen() {
   while (id === run && code) {
     const stop = new AbortController(), t = setTimeout(() => stop.abort(), 40000);
     try {
-      const r = await call({ a: 'wait', v: last ? last.v : 0, n: last ? last.n : 0 }, stop.signal);
+      const r = await call({ a: 'wait', v: last ? last.v : 0, n: last ? last.n : 0, heard }, stop.signal);
       if (id !== run) return;
       if (r.gone) { err(r.error); code = null; last = null; start(); if (!box.open) box.showModal(); return; }
-      if (r.error) throw Error(r.error); bad = 0; take(r);
+      if (r.error) throw Error(r.error); bad = 0; take(r); if (r.heard != null) { heard = r.heard; if (last && last.g) { Voice.ready(); Voice.got(r.voice); } }
     } catch (e) { if (++bad === 3 && last && last.g) App.warn('კავშირი წყდება, ვცდი თავიდან…'); await new Promise(r => setTimeout(r, Math.min(8000, 800 * bad))); }
     clearTimeout(t);
   }

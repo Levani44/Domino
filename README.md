@@ -11,4 +11,5 @@ Four-player domino with Georgian house rules, on four phones or alone against th
 - Try it here: `node tests/dev.js`, then `node tests/four.js` (needs Playwright). `tests/fakerest.js` stands in for Supabase when running the real function.
 - Check names and standings: `node tests/league.js`
 - Check that the deal is even: `node tests/deal.js`
+- `voice.js` talking at the table: phones connect directly, the server only passes the setup messages (`domino_voice`). Check: `node tests/voice.js` next to `tests/dev.js`
 - Check the rules: `node tests/test.js 60`, the end-of-hand search: `node tests/ex.js`

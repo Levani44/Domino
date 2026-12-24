@@ -30,16 +30,24 @@
     const code = String(q.code || '').toUpperCase(); if (!/^[A-Z2-9]{6}$/.test(code)) return { error: 'მაგიდის კოდი არასწორია.', gone: true };
     if (q.a === 'wait') { // answers when something has changed, or after a while with nothing
       const t0 = Date.now(), me = await store.player(hash), pid = me && me.id;
+      let heard = Number.isInteger(q.heard) ? q.heard : null; if (heard !== null && heard < 0) { heard = await store.lastVoice(code); q.v = null; } // a new phone starts from now
+      const post = async state => { if (heard === null) return {}; const s = Room.seatOf(state, hash), voice = s < 0 ? [] : await store.voice(code, s, heard); return { heard: voice.length ? voice[voice.length - 1].id : heard, voice: voice.map(({ from, data }) => ({ from, data })) }; };
       for (;;) {
         let row = await store.get(code); if (!row) return { error: 'ეს მაგიდა ვერ ვიპოვე.', gone: true };
         if (row.state.results && row.state.results.length) { await settle(code, row, store); row = await store.get(code) || row; }
         if (Room.botTurn(row.state) && Date.now() - row.at > BOT_WAIT) {
           const rows = Room.botMove(row.state); if (await store.put(code, row.v, row.state)) { row = { ...row, v: row.v + 1 }; if (rows.length) await store.log(rows); } else continue;
         }
-        if (row.v !== q.v) return { v: row.v, ...Room.view(row.state, hash, q.n, pid) };
-        if (Date.now() - t0 > HOLD) return { same: true };
+        const v = await post(row.state);
+        if (row.v !== q.v) return { v: row.v, ...Room.view(row.state, hash, q.n, pid), ...v };
+        if ((v.voice && v.voice.length) || Date.now() - t0 > HOLD) return { same: true, ...v };
         await sleep(TICK);
       }
+    }
+    if (q.a === 'voice') { // helps two phones find each other; what is said never comes here
+      const row = await store.get(code), from = row ? Room.seatOf(row.state, hash) : -1; if (from < 0) return { error: 'ჯერ დაჯექი მაგიდასთან.' };
+      const rows = (Array.isArray(q.msgs) ? q.msgs : []).slice(0, 3).filter(m => m && [0, 1, 2, 3].includes(m.to) && m.to !== from && m.data && JSON.stringify(m.data).length < 12000).map(m => ({ code, from, to: m.to, data: m.data }));
+      if (rows.length) { if (await store.manyVoice(code)) return { error: 'ცოტა ხანში სცადე.' }; await store.addVoice(rows); } return { ok: true };
     }
     delete q.player;
     if (q.a === 'join') { const r = await People.named(store, hash, q.name); if (r.error) return r; q.player = r.player; }
