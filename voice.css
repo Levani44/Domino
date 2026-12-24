@@ -1,0 +1,10 @@
+/* Talking at the table: a button to hold, and a switch that keeps the microphone on. */
+#voice{position:absolute;left:8px;bottom:8px;z-index:4;display:flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:34px;background:var(--glass);box-shadow:inset 0 0 0 1px var(--rim)}#voice[hidden],#vNote[hidden]{display:none}
+#vTalk{width:56px;height:56px;padding:0;border-radius:50%;display:grid;place-items:center;flex:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#vTalk .ic{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;pointer-events:none}
+#vTalk.on{background:var(--red);color:#fff;transform:scale(1.08);animation:onair 1.2s ease-out infinite}#vTalk.ask{opacity:.6}@keyframes onair{0%{box-shadow:0 0 0 0 #e5432dcc}100%{box-shadow:0 0 0 16px #e5432d00}}
+#vOpen{width:52px;min-height:44px;padding:0;background:none;display:grid;align-items:center}#vOpen::before{content:"";grid-area:1/1;height:30px;border-radius:15px;background:#fff3;transition:background .2s}#vOpen i{grid-area:1/1;width:24px;height:24px;margin-left:3px;border-radius:50%;background:var(--ivory);transition:transform .2s;z-index:1}
+#vOpen[aria-checked=true]::before{background:var(--red)}#vOpen[aria-checked=true] i{transform:translateX(22px)}
+#vNote{position:absolute;left:8px;bottom:80px;z-index:4;max-width:min(300px,calc(100% - 70px));padding:8px 14px;border-radius:14px;background:var(--ivory);color:var(--ink);font-size:14px;font-weight:600;line-height:1.35;box-shadow:0 4px 14px #0006}
+.seat.talks::before{content:"";position:absolute;inset:-3px;border-radius:inherit;border:3px solid var(--red);pointer-events:none;animation:onair 1.2s ease-out infinite}
+.net #over{padding-bottom:80px}
+@media(max-height:560px){#vTalk{width:46px;height:46px}#vNote{bottom:66px}.net #over{padding-bottom:8px}}
