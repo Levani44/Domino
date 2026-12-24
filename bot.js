@@ -79,7 +79,10 @@
       options.forEach((m, i) => { total[i] += run(g, lite(h0, hands.slice()), seat, m, me, depth) - (C.guard ? C.guard * shut(h0, hands, seat, m) : 0); });
     }
     if (!n) return D.simpleMove(g, seat);
-    let best = 0; total.forEach((v, i) => { const q = v / n + D.pips(options[i].t) * .05; if (q > total[best] / n + D.pips(options[best].t) * .05) best = i; });
+    // When two moves are worth about the same, the one that writes points now is taken: 25 points tip the scale by 2.5 of 240.
+    const S = h0.placed.length ? D.endsSum(h0) : 0, now = m => { const q = h0.placed.length ? sumAfter(h0, S, m) : 0; return q % 5 ? 0 : q; };
+    const value = i => total[i] / n + D.pips(options[i].t) * .05 + (C.sure || 0) * now(options[i]);
+    let best = 0; options.forEach((m, i) => { if (value(i) > value(best)) best = i; });
     return options[best];
   }
   // 1 when this move leaves the partner nothing to play, 2 when that partner started the hand. The next opponent's reply is not looked at.
@@ -170,6 +173,6 @@
   }
   const count = (h, s) => h.hands[s % 4].reduce((n, t) => n + D.pips(t), 0);
   const Bot = { choose, stand, solve: (g, s, me) => { C = { ...Bot.weights }; const h = lite(g.hand, g.hand.hands.slice()); return solve({ hand: h, rules: g.rules }, h, s, me, -1e9, 1e9, 0, g.scores.slice(), g.rules.win35); }, view, imagine, inference: true,
-    weights: { flex: 8, deny: .6, pair: 5, guard: 3, tells: 1, exact: 11, exactFrom: 12 } };
+    weights: { flex: 8, deny: .6, pair: 5, guard: 3, sure: .1, tells: 1, exact: 11, exactFrom: 12 } };
   if (typeof module !== 'undefined' && module.exports) module.exports = Bot; else root.Bot = Bot;
 })(globalThis);
