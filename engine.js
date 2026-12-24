@@ -8,6 +8,7 @@
     doubleLossBelow: 205,      // loser under this = double loss
     openingScores: 'double',   // first tile of a hand: 'double' = only 5:5 (10 points), 'never', 'always'
     fiveRule: 'prefer',        // 5:x (x<5) may not go on an outer 5: 'prefer' = while 5:5 has a free arm, 'strict' = never, 'off'
+    redealDoubles: 5,          // this many doubles (or more) in one dealt hand: everybody returns the tiles, new deal; 0 = off
     redealSameStarter: true,   // after a "moreva" the same player starts
     redealKeepsPoints: false,  // 5:5 opened, then "moreva": do its 10 points stay?
     redealPartnerCounts: false,// true = no redeal when the starter's partner holds the number
@@ -47,6 +48,9 @@
     g.handNo++;
     g.hand = { deal: JSON.parse(JSON.stringify(hands)), hands, placed: [], ends: [], spinner: null, turn: starter, starter, must66,
       log: [], pending: null, over: null, before: g.scores.slice() };
+    // Too many doubles in one hand: nobody plays, the same player starts after the new deal. A game begun before this rule existed has it too.
+    const need = g.rules.redealDoubles ?? DEFAULTS.redealDoubles, count = hands.map(h => h.filter(t => t[0] === t[1]).length), seat = need ? count.findIndex(n => n >= need) : -1;
+    if (seat >= 0) { g.hand.over = { kind: 'redeal', seat, doubles: count[seat], next: g.nextStarter }; g.handNo--; }
   }
 
   const armsOpen = h => !h.ends.some(e => e.port === 'side');
